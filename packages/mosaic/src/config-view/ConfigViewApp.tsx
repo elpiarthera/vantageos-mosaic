@@ -1,17 +1,26 @@
-// i18nKeys: ConfigView.waiting, ConfigView.back
+// i18nKeys: ConfigView.waiting, ConfigView.back, ConfigView.running, ConfigView.cancelled, ConfigView.error.toolFailed
 
 import React, { useSyncExternalStore, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ConfigDetail } from "../components/display/ConfigDetail.js";
 import type { ListRegistry } from "../components/display/ConfigList.control.js";
 import { ConfigList } from "../components/display/ConfigList.js";
+import {
+  type ToolContextAppLike,
+  type ToolContextStore,
+  getToolContextStore,
+} from "../host/tool-context.js";
 import { type MosaicLocale, t } from "../i18n/strings.js";
 import { ThemeError, parseThemeDocument, themeToCss } from "../theme/theme.js";
 import type { ConfigToolResult, ConfigViewBridge } from "../view-config/view-config.js";
 import { createListRegistry, registerListTools } from "./appTools.js";
 
-/** The slice of the ext-apps `App` this shell uses (typed structurally, like the host layer). */
-export interface AppLike extends ConfigViewBridge {
+/**
+ * The slice of the ext-apps `App` this shell uses (typed structurally, like the host layer).
+ * The tool-call notifications (`ontoolinputpartial`, `ontoolcancelled`, `addEventListener`) come
+ * from `ToolContextAppLike`, read by the tool-context store.
+ */
+export interface AppLike extends ConfigViewBridge, ToolContextAppLike {
   ontoolresult?: unknown;
   ontoolinput?: unknown;
   onhostcontextchanged?: unknown;
@@ -152,15 +161,42 @@ function resolveLocale(
 export function ConfigViewApp({
   app,
   store: given,
+  toolStore: givenTool,
   listRegistry,
-}: { app: AppLike; store?: ViewStore; listRegistry?: ListRegistry }) {
+}: {
+  app: AppLike;
+  store?: ViewStore;
+  /** The app's tool-call store; defaults to `getToolContextStore(app)`, created after `store`. */
+  toolStore?: ToolContextStore;
+  listRegistry?: ListRegistry;
+}) {
+  // Order matters on an app with `on*` slots only: the view store ASSIGNS its handlers, the
+  // tool-context store wraps whatever is there, so it is created second.
   const [store] = useState(() => given ?? createViewStore(app));
+  const [toolStore] = useState(() => givenTool ?? getToolContextStore(app));
   const s = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const tool = useSyncExternalStore(toolStore.subscribe, toolStore.getSnapshot);
   const entry = s.history[s.history.length - 1];
   const current = entry?.result;
   const locale = resolveLocale(current, s.hostLocale ?? app.getHostContext()?.locale);
 
-  if (!current) return <output>{t("ConfigView.waiting", locale)}</output>;
+  // The call the host made for this view failed or was cancelled: a localized message, never
+  // the raw error text of the result.
+  if (tool.status === "error" || tool.status === "cancelled")
+    return (
+      <p role="alert">
+        {t(tool.status === "error" ? "ConfigView.error.toolFailed" : "ConfigView.cancelled", locale)}
+      </p>
+    );
+  // Pending: nothing heard yet ("waiting"), or arguments streaming / the tool running.
+  if (tool.status === "pending" || !current) {
+    const running = tool.partialInput !== undefined || tool.input !== undefined;
+    return (
+      <output aria-busy="true">
+        {t(running ? "ConfigView.running" : "ConfigView.waiting", locale)}
+      </output>
+    );
+  }
   const viewConfig = current._meta?.viewConfig;
   const kind = (viewConfig as { kind?: unknown } | undefined)?.kind;
   return (
@@ -198,6 +234,7 @@ export function ConfigViewApp({
 /** Entry: bind the notifications, render, then connect. */
 export async function startConfigView(app: AppLike, root: HTMLElement): Promise<void> {
   const store = createViewStore(app);
+  const toolStore = getToolContextStore(app);
   const listRegistry = createListRegistry();
   registerListTools(app, listRegistry);
   const initialTheme = app.getHostContext()?.theme;
@@ -207,7 +244,9 @@ export async function startConfigView(app: AppLike, root: HTMLElement): Promise<
         ? "dark"
         : "light"),
   );
-  createRoot(root).render(<ConfigViewApp app={app} store={store} listRegistry={listRegistry} />);
+  createRoot(root).render(
+    <ConfigViewApp app={app} store={store} toolStore={toolStore} listRegistry={listRegistry} />,
+  );
   await app.connect();
   // The ext-apps App holds the host context only once the handshake is done, and connect() fires no
   // onhostcontextchanged: the host theme is read again here, so it is not lost to the fallback above.

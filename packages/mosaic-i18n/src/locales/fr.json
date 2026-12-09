@@ -405,7 +405,9 @@
     },
     "back": "Retour",
     "waiting": "En attente des données",
-    "loading": "Chargement"
+    "loading": "Chargement",
+    "running": "L'outil s'exécute",
+    "cancelled": "L'appel de l'outil a été annulé"
   },
   "ConfigList": {
     "paging": {

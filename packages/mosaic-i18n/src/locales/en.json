@@ -405,7 +405,9 @@
     },
     "back": "Back",
     "waiting": "Waiting for data",
-    "loading": "Loading"
+    "loading": "Loading",
+    "running": "The tool is running",
+    "cancelled": "The tool call was cancelled"
   },
   "ConfigList": {
     "paging": {
