@@ -412,7 +412,16 @@ describe("Chart — states, fullscreen, a11y", () => {
 
   it("caption keeps a title holding $-replacement patterns verbatim ($&, $', $`, $$)", () => {
     const title = "Q1 $& $' $` $$ revenue";
-    render(<Chart {...LINE} option={{ ...LINE.option, title: { text: title } }} />);
+    render(
+      <Chart
+        option={{
+          title: { text: title },
+          xAxis: { type: "category", data: ["Jan"] },
+          yAxis: { type: "value" },
+          series: [{ type: "line", name: "Revenue", data: [1] }],
+        }}
+      />,
+    );
     const caption = screen.getByRole("table").querySelector("caption")?.textContent ?? "";
     expect(caption).toContain(title);
     expect(caption).not.toContain("{name}");
