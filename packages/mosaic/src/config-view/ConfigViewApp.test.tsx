@@ -5,6 +5,7 @@ import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { wcagViolations } from "../__tests__/axe";
 import { DETAIL_CONFIG, DETAIL_PAYLOAD, LIST_CONFIG, LIST_PAYLOAD } from "../view-config/fixtures";
+import { fakeToolApp } from "../host/tool-context.fake";
 import { type AppLike, ConfigViewApp, startConfigView } from "./ConfigViewApp";
 
 afterEach(cleanup);
@@ -12,6 +13,8 @@ afterEach(cleanup);
 type MockApp = AppLike & {
   ontoolresult: (p: unknown) => void;
   ontoolinput: (p: unknown) => void;
+  ontoolinputpartial: (p: unknown) => void;
+  ontoolcancelled: (p: unknown) => void;
   onhostcontextchanged: (p: unknown) => void;
   callServerTool: ReturnType<typeof vi.fn>;
 };
@@ -25,7 +28,13 @@ function mockApp(opts: { locale?: string; callResult?: unknown } = {}) {
       calls.push("connect");
     }),
   };
-  for (const prop of ["ontoolresult", "ontoolinput", "onhostcontextchanged"]) {
+  for (const prop of [
+    "ontoolresult",
+    "ontoolinput",
+    "ontoolinputpartial",
+    "ontoolcancelled",
+    "onhostcontextchanged",
+  ]) {
     let h: Handler | undefined;
     Object.defineProperty(app, prop, {
       get: () => h,
@@ -513,5 +522,100 @@ describe("per-deployment theme (_meta.theme)", () => {
     );
     await act(async () => app.ontoolresult(themed({ schemaVersion: 1, light: { "--x": "1" } })));
     expect(styleEls()).toHaveLength(0);
+  });
+});
+
+// The view follows the tool call it renders (useToolContext store, the SDK handler names):
+// pending while the assistant streams arguments, the result once ready, an error otherwise.
+describe("ConfigViewApp follows the tool call (pending, ready, error, cancelled)", () => {
+  it("registers the tool-call handlers BEFORE connect", async () => {
+    const { app, calls } = mockApp();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    await act(async () => {
+      await startConfigView(app, root);
+    });
+    for (const prop of ["ontoolinputpartial", "ontoolcancelled"]) {
+      expect(calls.indexOf(`set:${prop}`)).toBeGreaterThanOrEqual(0);
+      expect(calls.indexOf(`set:${prop}`)).toBeLessThan(calls.indexOf("connect"));
+    }
+    root.remove();
+  });
+
+  it("a partial input after load shows the running state, then the result shows the list", async () => {
+    const { app } = mockApp();
+    render(<ConfigViewApp app={app} />);
+    expect(screen.getByRole("status").getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByRole("status").textContent).toBe("Waiting for data");
+    await act(async () => app.ontoolinputpartial({ arguments: { tenant: "Dup" } }));
+    expect(screen.getByRole("status").textContent).toBe("The tool is running");
+    expect(screen.queryAllByRole("table")).toHaveLength(0);
+    await act(async () => app.ontoolinput({ arguments: { tenant: "Dupont" } }));
+    expect(screen.getByRole("status").textContent).toBe("The tool is running");
+    await act(async () => app.ontoolresult(listResult));
+    expect(screen.queryAllByRole("status")).toHaveLength(0);
+    expect(screen.getByRole("heading", { name: "Tenant contracts" })).toBeTruthy();
+    expect(screen.queryAllByRole("table")).toHaveLength(1);
+  });
+
+  it("an isError result renders the error state, not the list", async () => {
+    const { app } = mockApp();
+    render(<ConfigViewApp app={app} />);
+    await act(async () => app.ontoolinput({ arguments: {} }));
+    await act(async () =>
+      app.ontoolresult({ content: [{ type: "text", text: "raw upstream 500" }], isError: true }),
+    );
+    expect(screen.getByRole("alert").textContent).toBe("The tool call failed");
+    expect(document.body.textContent).not.toContain("raw upstream 500");
+    expect(screen.queryAllByRole("table")).toHaveLength(0);
+  });
+
+  it("a cancellation renders the cancelled state, localized", async () => {
+    const { app } = mockApp({ locale: "fr-FR" });
+    render(<ConfigViewApp app={app} />);
+    await act(async () => app.ontoolinputpartial({ arguments: { q: "x" } }));
+    await act(async () => app.ontoolcancelled({ reason: "user action" }));
+    expect(screen.getByRole("alert").textContent).toBe("L'appel de l'outil a été annulé");
+    expect(screen.queryAllByRole("status")).toHaveLength(0);
+  });
+
+  it("a new input after an error starts a new run, and its result renders", async () => {
+    const { app } = mockApp();
+    render(<ConfigViewApp app={app} />);
+    await act(async () => app.ontoolinput({ arguments: { n: 1 } }));
+    await act(async () => app.ontoolresult({ content: [], isError: true }));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    await act(async () => app.ontoolinput({ arguments: { n: 2 } }));
+    expect(screen.getByRole("status").textContent).toBe("The tool is running");
+    await act(async () => app.ontoolresult(listResult));
+    expect(screen.getByRole("heading", { name: "Tenant contracts" })).toBeTruthy();
+  });
+
+  it("with the real App shape (addEventListener), the shell's own handlers and the tool state both run", async () => {
+    const app = fakeToolApp("listeners", {
+      callServerTool: vi.fn(async () => ({})),
+      getHostContext: () => undefined,
+      connect: vi.fn(async () => {}),
+    }) as unknown as AppLike & ReturnType<typeof fakeToolApp>;
+    render(<ConfigViewApp app={app} />);
+    await act(async () => app.fire("toolinputpartial", { arguments: { a: 1 } }));
+    expect(screen.getByRole("status").textContent).toBe("The tool is running");
+    await act(async () => app.fire("toolresult", listResult));
+    expect(screen.getByRole("heading", { name: "Tenant contracts" })).toBeTruthy();
+    await act(async () => app.fire("toolinput", { arguments: { b: 2 } }));
+    await act(async () => app.fire("toolcancelled", {}));
+    expect(screen.getByRole("alert").textContent).toBe("The tool call was cancelled");
+  });
+
+  it("axe finds 0 WCAG A/AA violations on the running, error and cancelled states", async () => {
+    const { app } = mockApp();
+    const { container } = render(<ConfigViewApp app={app} />);
+    await act(async () => app.ontoolinputpartial({ arguments: {} }));
+    expect(await wcagViolations(container)).toEqual([]);
+    await act(async () => app.ontoolresult({ content: [], isError: true }));
+    expect(await wcagViolations(container)).toEqual([]);
+    await act(async () => app.ontoolinput({ arguments: { again: 1 } }));
+    await act(async () => app.ontoolcancelled({}));
+    expect(await wcagViolations(container)).toEqual([]);
   });
 });
