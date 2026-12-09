@@ -283,5 +283,5 @@ components:
     schema: src/components/display/Chart.schema.ts
     zodExport: ChartPropsSchema
     i18nKeys: ["Chart.title", "Chart.empty.message", "Chart.loading", "Chart.error.invalidProps", "Chart.fullscreen", "Chart.table.caption", "Chart.table.category", "Chart.table.value", "Chart.table.series"]
-    sizeLimit: "200KB"
+    sizeLimit: "45KB"
     a11yLevel: WCAG-AA
