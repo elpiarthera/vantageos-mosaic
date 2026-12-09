@@ -309,7 +309,8 @@ describe("Gate 4 masks string literals: export text inside a string is not an ex
 // Reviewer verdict on #73, hole 2: the `require` (.cjs) entry was never checked. The recognised
 // CommonJS forms are the ones tsup emits in this package's dist/**/*.cjs (see the docstring of
 // count_exported_symbols): `exports.NAME = …` and `Object.defineProperty(exports, "NAME", …)`.
-const CJS = (body: string) => `"use client";\n'use strict';\n\n${body}\n//# sourceMappingURL=forms.cjs.map\n`;
+const CJS = (body: string) =>
+  `"use client";\n'use strict';\n\n${body}\n//# sourceMappingURL=forms.cjs.map\n`;
 
 describe("Gate 4 checks the CommonJS (require) entry of each runtime subpath", () => {
   it("a declared require entry with no file is cjs-file-not-found, naming it (exit 1)", () => {
@@ -320,11 +321,17 @@ describe("Gate 4 checks the CommonJS (require) entry of each runtime subpath", (
 
   it.each([
     ["only a directive and a comment", "// exports.X = X;"],
-    ["only the __esModule marker", "Object.defineProperty(exports, '__esModule', { value: true });"],
+    [
+      "only the __esModule marker",
+      "Object.defineProperty(exports, '__esModule', { value: true });",
+    ],
     ["export text inside a string", 'const s = "exports.X = X;";'],
     ["export text inside a template", "const s = `exports.X = ${X}`;"],
     ["a comparison, not an assignment", "if (exports.X == null) {}"],
-    ["esbuild's native form (not emitted here, unknown: fail closed)", "module.exports = __toCommonJS(x_exports);"],
+    [
+      "esbuild's native form (not emitted here, unknown: fail closed)",
+      "module.exports = __toCommonJS(x_exports);",
+    ],
   ])("%s: cjs-exports-zero-symbols, naming the entry (exit 1)", (_l, body) => {
     const r = go({ reactCjs: CJS(body) });
     expect(r.status).toBe(1);
