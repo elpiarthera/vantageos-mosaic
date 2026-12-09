@@ -6,20 +6,37 @@
  * runtime layer) — these helpers are the cross-runtime contract that the
  * wrapper and Storybook stories share.
  */
+import { type MosaicLocale, t } from "../../i18n/strings.js";
 
-/** Default aria-label for the wrapping list element. */
-export function buildListAriaLabel(name: string): string {
-  return `${name} items`;
+/**
+ * Fills a FieldArray i18n template in ONE pass: `{name}` gets the field name, `{n}` the 1-based
+ * item number (only the Remove template carries `{n}`). A replacer function inserts each value
+ * verbatim, so `$&`, `$'`, `$$` in a field name are never expanded, and a `{n}` inside the name
+ * is not filled again.
+ */
+function fill(template: string, name: string, n?: number): string {
+  return template.replace(/\{(name|n)\}/g, (_token, key: string) =>
+    key === "name" ? name : String(n),
+  );
 }
 
-/** Default aria-label for the per-item Remove button. */
-export function buildRemoveAriaLabel(name: string, index: number): string {
-  return `Remove ${name} item ${index + 1}`;
+/** Default aria-label for the wrapping list element (`FieldArray.aria.list`). */
+export function buildListAriaLabel(name: string, locale: MosaicLocale = "en"): string {
+  return fill(t("FieldArray.aria.list", locale), name);
 }
 
-/** Default aria-label for the Add button (consumer-rendered). */
-export function buildAddAriaLabel(name: string): string {
-  return `Add ${name} item`;
+/** Default aria-label for the per-item Remove button (`FieldArray.aria.removeItem`). */
+export function buildRemoveAriaLabel(
+  name: string,
+  index: number,
+  locale: MosaicLocale = "en",
+): string {
+  return fill(t("FieldArray.aria.removeItem", locale), name, index + 1);
+}
+
+/** Default aria-label for the Add button, consumer-rendered (`FieldArray.aria.addItem`). */
+export function buildAddAriaLabel(name: string, locale: MosaicLocale = "en"): string {
+  return fill(t("FieldArray.aria.addItem", locale), name);
 }
 
 /**

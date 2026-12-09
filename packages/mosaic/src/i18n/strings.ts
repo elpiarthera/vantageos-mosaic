@@ -80,9 +80,9 @@ const EN = {
   "Textarea.counter.remaining": "characters remaining",
   "Textarea.error.invalidProps": "Textarea: invalid props",
   // ─── Forms — FieldArray ───────────────────────────────────────────────────
-  "FieldArray.aria.list": "List of items",
-  "FieldArray.aria.addItem": "Add item",
-  "FieldArray.aria.removeItem": "Remove item",
+  "FieldArray.aria.list": "{name} items",
+  "FieldArray.aria.addItem": "Add {name} item",
+  "FieldArray.aria.removeItem": "Remove {name} item {n}",
   "FieldArray.error.invalidProps": "FieldArray: invalid props",
   // ─── Forms — Checkbox ─────────────────────────────────────────────────────
   "Checkbox.aria.label": "Checkbox",
@@ -304,9 +304,9 @@ const FR: Record<keyof typeof EN, string> = {
   "Textarea.counter.remaining": "caractères restants",
   "Textarea.error.invalidProps": "Textarea : propriétés invalides",
   // ─── Forms — FieldArray ───────────────────────────────────────────────────
-  "FieldArray.aria.list": "Liste d'éléments",
-  "FieldArray.aria.addItem": "Ajouter un élément",
-  "FieldArray.aria.removeItem": "Supprimer l'élément",
+  "FieldArray.aria.list": "Éléments de {name}",
+  "FieldArray.aria.addItem": "Ajouter un élément à {name}",
+  "FieldArray.aria.removeItem": "Supprimer l'élément {n} de {name}",
   "FieldArray.error.invalidProps": "FieldArray : propriétés invalides",
   // ─── Forms — Checkbox ─────────────────────────────────────────────────────
   "Checkbox.aria.label": "Case à cocher",

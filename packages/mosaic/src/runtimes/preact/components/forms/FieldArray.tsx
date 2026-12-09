@@ -10,6 +10,7 @@ import {
   buildListAriaLabel,
   buildRemoveAriaLabel,
 } from "../../../../components/forms/FieldArray.logic.js";
+import type { MosaicLocale } from "../../../../i18n/strings.js";
 import { useMosaicFormContext } from "./FormProvider.js";
 
 // ─── Hook: thin RHF wrapper ───────────────────────────────────────────────────
@@ -67,6 +68,8 @@ export interface FieldArrayProps<
     controls: FieldArrayControls<TValues, TName>,
   ) => ReactElement;
   ariaLabel?: string;
+  /** Locale of the default list aria-label (`FieldArray.aria.list`). Default `"en"`. */
+  locale?: MosaicLocale;
 }
 
 /**
@@ -76,7 +79,7 @@ export interface FieldArrayProps<
 export function FieldArray<
   TValues extends FieldValues = FieldValues,
   TName extends ArrayPath<TValues> = ArrayPath<TValues>,
->({ name, children, ariaLabel }: FieldArrayProps<TValues, TName>) {
+>({ name, children, ariaLabel, locale }: FieldArrayProps<TValues, TName>) {
   const ctx = useMosaicFormContext() as unknown as { control: unknown };
   const { fields, append, remove, move, swap } = useRhfFieldArray<TValues, TName, "id">({
     // biome-ignore lint/suspicious/noExplicitAny: bridging erased generic
@@ -92,7 +95,7 @@ export function FieldArray<
   };
   return (
     <ul
-      aria-label={ariaLabel ?? buildListAriaLabel(name as string)}
+      aria-label={ariaLabel ?? buildListAriaLabel(name as string, locale)}
       style={{ listStyle: "none", padding: 0, margin: 0 }}
     >
       {fields.map((field, index) => (
