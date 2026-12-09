@@ -1,3 +1,4 @@
+import { z } from "zod";
 /**
  * MCP Apps "app tools" for the config view: a CONSTANT set of tools the model can call while a list
  * is open, to sort, filter and select it and to hand the selection to the view's row action.
@@ -9,6 +10,12 @@
  *
  * Everything is optional for the host: a host that never calls the tools, or cannot take the
  * handlers, leaves the view exactly as it was.
+ *
+ * The tools live in the app's view-tool registry (`host/view-tools.ts`, the one behind the public
+ * `useViewTool`): it answers `onlisttools` / `oncalltool`, refuses an unknown tool and turns a
+ * thrown error into an `isError` result. These tools keep their hand-written JSON schemas (listed
+ * as is) and check their own arguments, because a wrong argument here is a recoverable mistake
+ * answered by a normal result saying what to change, never an error.
  */
 import {
   type ListHandle,
@@ -19,16 +26,18 @@ import {
 } from "../components/display/ConfigList.control.js";
 import { type HostAppLike, updateModelContext } from "../host/host-context.js";
 import { textBlock } from "../host/model-context.js";
+import {
+  type ViewToolAnnotations,
+  type ViewToolsAppLike,
+  getViewToolRegistry,
+} from "../host/view-tools.js";
 import type { MosaicLocale } from "../i18n/strings.js";
 
 export { createListRegistry };
 export type { ListRegistry };
 
 /** The slice of the ext-apps `App` the tools use (handlers are optional: a host may refuse them). */
-export interface ToolsApp {
-  onlisttools?: unknown;
-  oncalltool?: unknown;
-  getHostContext?(): { locale?: string } | undefined;
+export interface ToolsApp extends ViewToolsAppLike {
   updateModelContext?: unknown;
 }
 
@@ -37,7 +46,7 @@ interface ToolDef {
   title: string;
   description: string;
   inputSchema: Record<string, unknown>;
-  annotations: Record<string, unknown>;
+  annotations: ViewToolAnnotations;
 }
 
 const str = (description: string) => ({ type: "string", description });
@@ -288,9 +297,6 @@ async function runTool(
   name: string,
   args: unknown,
 ): Promise<ToolResult> {
-  if (!LIST_TOOLS.some((t) => t.name === name)) {
-    return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
-  }
   const handle: ListHandle | undefined = registry.current();
   if (!handle) return noList(app);
   const a = isRecord(args) ? args : {};
@@ -355,20 +361,35 @@ async function runTool(
   }
 }
 
+/** The arguments reach `runTool` as sent: each tool checks its own (see the header). */
+const ANY_ARGUMENTS = z.unknown();
+
+/** Unregisters the list tools a previous `registerListTools` put on the same app. */
+const registered = new WeakMap<object, () => void>();
+
 /**
- * Registers the constant tools on the app. Call BEFORE `connect()`. Never throws: a host that cannot
- * take the handlers gets a view that works as it always did.
+ * Registers the constant tools on the app's view-tool registry. Call BEFORE `connect()`. Never
+ * throws: a host that cannot take the handlers gets a view that works as it always did. Called
+ * again on the same app, it replaces the tools (and their list registry).
  */
 export function registerListTools(app: ToolsApp, registry: ListRegistry): void {
   try {
-    app.onlisttools = async () => ({ tools: LIST_TOOLS });
-    app.oncalltool = async (params: { name: string; arguments?: unknown }) => {
-      try {
-        return await runTool(app, registry, params.name, params.arguments);
-      } catch (e) {
-        return { isError: true, content: [{ type: "text", text: (e as Error).message }] };
-      }
-    };
+    registered.get(app)?.();
+    const tools = getViewToolRegistry(app);
+    const offs = LIST_TOOLS.map((def) =>
+      tools.register({
+        name: def.name,
+        title: def.title,
+        description: def.description,
+        inputSchema: ANY_ARGUMENTS,
+        jsonSchema: def.inputSchema,
+        annotations: def.annotations,
+        handler: (args) => runTool(app, registry, def.name, args),
+      }),
+    );
+    registered.set(app, () => {
+      for (const off of offs) off();
+    });
   } catch {
     // No tools capability on this host: nothing to register, the view is unaffected.
   }
