@@ -26,7 +26,12 @@ presence of the export key — so an empty stub or a build that silently dropped
 a runtime pass is caught.
 
 Categories excluded from the check (they are not component categories):
-`.`, `./react`, `./preact`, `./tokens`, `./server`, `./registry.yaml`.
+`.`, `./tokens`, `./server`, `./view-config`, `./streaming`, `./registry.yaml`.
+
+The bare runtime barrels `./react` and `./preact` are not categories either, but
+a consumer imports them like any entry: each one the `exports` map declares goes
+through the same check (Step 4b), so an empty barrel (`export {};`) fails by
+name, e.g. `[react] ./react — exports-zero-symbols (./dist/react/index.js)`.
 
 When PyYAML is available the gate also runs an optional **registry
 cross-check** (Step 5): every `category` declared in
@@ -142,7 +147,13 @@ n'exporte rien est signalé par son nom (`exports-zero-symbols (<fichier>)`,
 un stub vide ou une passe de build silencieusement perdue est détecté.
 
 Catégories exclues (ce ne sont pas des catégories de composant) :
-`.`, `./react`, `./preact`, `./tokens`, `./server`, `./registry.yaml`.
+`.`, `./tokens`, `./server`, `./view-config`, `./streaming`, `./registry.yaml`.
+
+Les barrels runtime nus `./react` et `./preact` ne sont pas non plus des
+catégories, mais un consommateur les importe comme toute entrée : chacun de ceux
+que la map `exports` déclare passe par la même vérification (Étape 4b), donc un
+barrel vide (`export {};`) échoue en étant nommé, p. ex.
+`[react] ./react — exports-zero-symbols (./dist/react/index.js)`.
 
 Si PyYAML est disponible, le gate exécute aussi un **contre-contrôle registry**
 optionnel (Étape 5) : chaque `category` déclarée dans

@@ -6,7 +6,7 @@ Fleet-wide MCP UI design system for VantageOS. Zod-validated, taxonomy-organized
 
 Gates 1-6 enforce the architecture, each a job in `.github/workflows/ci.yml`:
 - **Gate 1** Cross-runtime build parity — `scripts/verify-build-parity.sh`
-- **Gate 2** PeerDeps optionality smoke — `e2e/peer-resolution/run-smoke.sh`
+- **Gate 2** PeerDeps optionality smoke — `e2e/peer-resolution/run-smoke.sh`; its exports probe (`e2e/peer-resolution/exports-probe.mjs`) imports every key of the packed `exports` map in a react + react-dom consumer (each key loads with at least one export, or is refused for the optional peer its built entry imports), then again with those peers installed (every key loads)
 - **Gate 3** Coherence dedicated — `pnpm --filter @vantageos/mosaic-tokens test`
 - **Gate 4** Cross-runtime subpath coverage — `packages/mosaic/scripts/cross-runtime-subpath-coverage-check.py --ga-mode`
 - **Gate 5** Tarball-cited paths — `packages/mosaic-tokens/scripts/tarball-cited-paths-guard.mjs`
