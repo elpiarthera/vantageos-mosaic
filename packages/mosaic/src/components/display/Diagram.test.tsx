@@ -30,14 +30,15 @@ import {
 //    Diagram.sanitize.test.tsx runs the real Mermaid renderer and the real DOMPurify. ──────────
 type RenderOut = { svg: string; diagramType: string };
 const mm = vi.hoisted(() => {
-  const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const escapeXml = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return {
     /** Stands for `mermaid.mermaidAPI.defaultConfig.secure` (the keys a directive cannot change). */
     secure: ["secure", "securityLevel", "startOnLoad", "maxTextSize"],
     initialize: vi.fn((_config: Record<string, unknown>) => undefined),
     render: vi.fn(
       async (id: string, text: string): Promise<RenderOut> => ({
-        svg: `<svg xmlns="http://www.w3.org/2000/svg" id="${id}"><text>${escape(text)}</text></svg>`,
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" id="${id}"><text>${escapeXml(text)}</text></svg>`,
         diagramType: "flowchart-v2",
       }),
     ),
@@ -289,7 +290,9 @@ describe("Diagram — Mermaid in strict security mode", () => {
   });
 
   it("a Mermaid parse error renders the error state with the parser message, never a blank", async () => {
-    mm.render.mockRejectedValueOnce(new Error("Parse error on line 2: Expecting 'SEMI', got 'EOF'"));
+    mm.render.mockRejectedValueOnce(
+      new Error("Parse error on line 2: Expecting 'SEMI', got 'EOF'"),
+    );
     render(<Diagram {...BASE} source="flowchart TD\n  A -->" />);
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(diagramT("Diagram.error.render", "en"));
@@ -317,14 +320,15 @@ describe("Diagram — Mermaid in strict security mode", () => {
 
   it("markup in a label is not live: the SVG goes through the sanitiser before insertion", async () => {
     mm.render.mockResolvedValueOnce({
-      svg:
-        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">' +
-        `<script>globalThis.${XSS_FLAG}=1</script>` +
-        `<g onclick="globalThis.${XSS_FLAG}=2"><text>Ship</text></g>` +
-        `<a href="javascript:globalThis.${XSS_FLAG}=3"><text>link</text></a>` +
-        `<a xlink:href="javascript:globalThis.${XSS_FLAG}=4"><text>xlink</text></a>` +
-        `<foreignObject><div xmlns="http://www.w3.org/1999/xhtml"><img src="x" onerror="globalThis.${XSS_FLAG}=5"></div></foreignObject>` +
+      svg: [
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">',
+        `<script>globalThis.${XSS_FLAG}=1</script>`,
+        `<g onclick="globalThis.${XSS_FLAG}=2"><text>Ship</text></g>`,
+        `<a href="javascript:globalThis.${XSS_FLAG}=3"><text>link</text></a>`,
+        `<a xlink:href="javascript:globalThis.${XSS_FLAG}=4"><text>xlink</text></a>`,
+        `<foreignObject><div xmlns="http://www.w3.org/1999/xhtml"><img src="x" onerror="globalThis.${XSS_FLAG}=5"></div></foreignObject>`,
         "</svg>",
+      ].join(""),
       diagramType: "flowchart-v2",
     });
     render(<Diagram {...BASE} />);
@@ -347,14 +351,18 @@ describe("Diagram — Mermaid in strict security mode", () => {
 describe("Diagram — states and a11y", () => {
   it("unknown key: error state with the i18n message, Mermaid never called", () => {
     render(<Diagram {...({ ...BASE, securityLevel: "loose" } as unknown as DiagramProps)} />);
-    expect(screen.getByRole("alert").textContent).toBe(diagramT("Diagram.error.invalidProps", "en"));
+    expect(screen.getByRole("alert").textContent).toBe(
+      diagramT("Diagram.error.invalidProps", "en"),
+    );
     expect(mm.initialize).not.toHaveBeenCalled();
     expect(mm.render).not.toHaveBeenCalled();
   });
 
   it("error state is localised (FR)", () => {
     render(<Diagram {...({ source: 1, locale: "fr" } as unknown as DiagramProps)} />);
-    expect(screen.getByRole("alert").textContent).toBe(diagramT("Diagram.error.invalidProps", "fr"));
+    expect(screen.getByRole("alert").textContent).toBe(
+      diagramT("Diagram.error.invalidProps", "fr"),
+    );
   });
 
   it("empty args and a blank source show the empty state, Mermaid never called", () => {
@@ -421,7 +429,9 @@ describe("Diagram — edit round-trip", () => {
     expect(field.value).toBe(FLOW);
     expect(field.maxLength).toBe(DIAGRAM_SOURCE_MAX_LENGTH);
     expect(screen.getByRole("button", { name: diagramT("Diagram.edit.save", "fr") })).toBeDefined();
-    expect(screen.getByRole("button", { name: diagramT("Diagram.edit.cancel", "fr") })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: diagramT("Diagram.edit.cancel", "fr") }),
+    ).toBeDefined();
   });
 
   it("sends the new source to the configured tool, shows pending, re-renders from the returned source", async () => {
@@ -456,9 +466,9 @@ describe("Diagram — edit round-trip", () => {
     fireEvent.change(field, { target: { value: NEXT } });
     fireEvent.click(screen.getByRole("button", { name: diagramT("Diagram.edit.save", "en") }));
     await waitFor(() => expect(renderedTexts().at(-1)).toBe(NEXT));
-    expect(screen.getByText(diagramT("Diagram.source.label", "en")).parentElement?.textContent).toContain(
-      "Ship now",
-    );
+    expect(
+      screen.getByText(diagramT("Diagram.source.label", "en")).parentElement?.textContent,
+    ).toContain("Ship now");
   });
 
   it("uses the configured argument name both ways", async () => {
@@ -469,7 +479,10 @@ describe("Diagram — edit round-trip", () => {
     const field = await openEditor();
     fireEvent.change(field, { target: { value: NEXT } });
     fireEvent.click(screen.getByRole("button", { name: diagramT("Diagram.edit.save", "en") }));
-    expect(callServerTool).toHaveBeenCalledWith({ name: "save_flow", arguments: { mermaid: NEXT } });
+    expect(callServerTool).toHaveBeenCalledWith({
+      name: "save_flow",
+      arguments: { mermaid: NEXT },
+    });
     await waitFor(() => expect(renderedTexts().at(-1)).toBe("flowchart LR\n  X --> Y"));
   });
 
@@ -643,7 +656,9 @@ describe("Diagram logic", () => {
 // ── Markdown fallback ─────────────────────────────────────────────────────────────────────────
 describe("Diagram — markdown fallback (the source in a mermaid fence)", () => {
   it("title as heading, source in a ```mermaid fenced block", () => {
-    expect(diagramToMarkdown(BASE, "en")).toBe(`# Order process\n\n\`\`\`mermaid\n${FLOW}\n\`\`\`\n`);
+    expect(diagramToMarkdown(BASE, "en")).toBe(
+      `# Order process\n\n\`\`\`mermaid\n${FLOW}\n\`\`\`\n`,
+    );
   });
 
   it("generic heading when there is no title, localised (FR)", () => {
@@ -659,7 +674,7 @@ describe("Diagram — markdown fallback (the source in a mermaid fence)", () => 
   });
 
   it("a source holding a backtick fence gets a longer fence, so it cannot close the block", () => {
-    const src = "flowchart TD\n  A[\"```\"] --> B[\"````\"]";
+    const src = 'flowchart TD\n  A["```"] --> B["````"]';
     const md = diagramToMarkdown({ source: src }, "en");
     expect(md).toContain(`\`\`\`\`\`mermaid\n${src}\n\`\`\`\`\`\n`);
   });

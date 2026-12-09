@@ -87,6 +87,12 @@ const reactToPreact: EsbuildPlugin = {
  */
 const ECHARTS_EXTERNAL = /^echarts($|\/)/;
 
+/**
+ * Mermaid (optional peer) stays external in every pass, like ECharts: only the diagram entries
+ * import it, so the root and category entries never load it (dist/index.js size is unchanged).
+ */
+const MERMAID_EXTERNAL = /^mermaid($|\/)/;
+
 const REACT_EXTERNAL = [
   "react",
   "react-dom",
@@ -98,6 +104,7 @@ const REACT_EXTERNAL = [
   "@mcp-ui/client",
   "rxjs",
   ECHARTS_EXTERNAL,
+  MERMAID_EXTERNAL,
 ];
 
 const PREACT_EXTERNAL = [
@@ -113,6 +120,7 @@ const PREACT_EXTERNAL = [
   "@mcp-ui/client",
   "rxjs",
   ECHARTS_EXTERNAL,
+  MERMAID_EXTERNAL,
 ];
 
 const VIRTUAL_BUNDLED = [/^@tanstack\/(react-virtual|virtual-core)($|\/)/];
@@ -150,6 +158,9 @@ const REACT_CLIENT_ENTRIES = {
   // Chart (Apache ECharts) on its own subpath, outside the root and category entries
   chart: "src/runtimes/react/chart/index.ts",
   "react/chart": "src/runtimes/react/chart/index.ts",
+  // Diagram (Mermaid) on its own subpath, outside the root and category entries
+  diagram: "src/runtimes/react/diagram/index.ts",
+  "react/diagram": "src/runtimes/react/diagram/index.ts",
 };
 
 /**
@@ -235,6 +246,7 @@ const preactPass: Options = {
     "preact/forms": "src/runtimes/preact/components/forms/index.ts",
     "preact/host": "src/runtimes/preact/host/index.ts",
     "preact/chart": "src/runtimes/preact/chart/index.ts",
+    "preact/diagram": "src/runtimes/preact/diagram/index.ts",
   },
   format: ["esm"],
   dts: true,

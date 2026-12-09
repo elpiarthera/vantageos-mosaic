@@ -58,6 +58,11 @@
       "import": "./dist/chart.js",
       "require": "./dist/chart.cjs"
     },
+    "./diagram": {
+      "types": "./dist/diagram.d.ts",
+      "import": "./dist/diagram.js",
+      "require": "./dist/diagram.cjs"
+    },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "import": "./dist/react/index.js",
@@ -108,6 +113,11 @@
       "import": "./dist/react/chart.js",
       "require": "./dist/react/chart.cjs"
     },
+    "./react/diagram": {
+      "types": "./dist/react/diagram.d.ts",
+      "import": "./dist/react/diagram.js",
+      "require": "./dist/react/diagram.cjs"
+    },
     "./preact": {
       "types": "./dist/preact/index.d.ts",
       "import": "./dist/preact/index.js"
@@ -147,6 +157,10 @@
     "./preact/chart": {
       "types": "./dist/preact/chart.d.ts",
       "import": "./dist/preact/chart.js"
+    },
+    "./preact/diagram": {
+      "types": "./dist/preact/diagram.d.ts",
+      "import": "./dist/preact/diagram.js"
     },
     "./tokens": {
       "types": "./dist/tokens.d.ts",
@@ -207,6 +221,7 @@
     "@hookform/resolvers": "^5.1.0",
     "@mcp-ui/client": "7.1.1",
     "echarts": "^6.0.0",
+    "mermaid": "^12.0.0",
     "preact": "^10.25.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -222,6 +237,9 @@
       "optional": true
     },
     "echarts": {
+      "optional": true
+    },
+    "mermaid": {
       "optional": true
     },
     "preact": {
@@ -277,6 +295,7 @@
     "axe-core": "4.10.3",
     "echarts": "6.1.0",
     "jsdom": "26.0.0",
+    "mermaid": "12.4.1",
     "preact": "10.27.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",

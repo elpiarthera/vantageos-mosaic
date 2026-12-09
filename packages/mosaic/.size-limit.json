@@ -23,5 +23,15 @@
     "path": "dist/preact/chart.js",
     "limit": "45 KB",
     "gzip": true
+  },
+  {
+    "path": "dist/react/diagram.js",
+    "limit": "58 KB",
+    "gzip": true
+  },
+  {
+    "path": "dist/preact/diagram.js",
+    "limit": "58 KB",
+    "gzip": true
   }
 ]

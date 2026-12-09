@@ -465,5 +465,27 @@
       "value": "Value",
       "series": "Series {n}"
     }
+  },
+  "Diagram": {
+    "title": "Diagram",
+    "empty": {
+      "message": "No diagram to display"
+    },
+    "loading": "Loading diagram",
+    "rendering": "Drawing the diagram",
+    "error": {
+      "invalidProps": "Diagram: invalid props",
+      "render": "The diagram could not be drawn"
+    },
+    "source": {
+      "label": "Diagram source (Mermaid)"
+    },
+    "edit": {
+      "open": "Edit source",
+      "field": "Mermaid source",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saving": "Saving the diagram"
+    }
   }
 }

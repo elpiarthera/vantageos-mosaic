@@ -151,7 +151,7 @@ describe("Diagram — Preact runtime (react mapped to preact/compat)", () => {
       name: "update_diagram",
       arguments: { source: NEXT },
     });
-    await until(() => byText('[role="status"]', diagramT("Diagram.edit.saving", "en")) != null);
+    await until(() => byText("output", diagramT("Diagram.edit.saving", "en")) != null);
 
     await act(async () => {
       pending.resolve({ structuredContent: { source: NEXT } });
