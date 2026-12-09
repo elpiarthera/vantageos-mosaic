@@ -2,7 +2,7 @@
  * `useViewState` and `<ModelContext>` bound to Preact. The logic is the single framework-neutral
  * store in `host/view-model-context.ts`; this file only wires Preact's hooks and context to it.
  */
-import { type ComponentChildren, type VNode, createContext, h } from "preact";
+import { type ComponentChildren, createContext, h } from "preact";
 import { useContext, useEffect, useMemo, useState } from "preact/hooks";
 import type { HostAppLike } from "../../../host/host-context.js";
 import type { ModelContextBlock } from "../../../host/model-context.js";
@@ -42,7 +42,7 @@ export interface ModelContextProps {
  * mounted) into ONE `ui/update-model-context`, followed by the view state. Unmounting removes the
  * contribution and re-emits the composition.
  */
-export function ModelContext({ app, blocks, children }: ModelContextProps): VNode {
+export function ModelContext({ app, blocks, children }: ModelContextProps) {
   const scope = useContext(ScopeContext);
   const store = app
     ? viewModelContextStore(app)
