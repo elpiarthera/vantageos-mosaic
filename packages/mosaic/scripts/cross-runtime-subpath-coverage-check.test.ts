@@ -19,9 +19,21 @@ const EXPORT = (rt: string, cat: string) => ({
 });
 const BODY = "export { a, b };\n//# sourceMappingURL=x.map ........................\n";
 
-/** A self-contained fake package: scripts/<copy of the script>, package.json, dist/, registry.yaml. */
+/**
+ * A self-contained fake package: scripts/<copy of the script>, package.json, dist/, registry.yaml.
+ * `reactJs` / `reactDts` replace the body of dist/react/forms.js / .d.ts. `reactCjs` adds a
+ * `require` field to ./react/forms: a string is the body of dist/react/forms.cjs, `null` declares
+ * the field with no file on disk.
+ */
 function fakePackage(
-  opts: { registry?: string | null; breakPreact?: boolean; noCategories?: boolean } = {},
+  opts: {
+    registry?: string | null;
+    breakPreact?: boolean;
+    noCategories?: boolean;
+    reactJs?: string;
+    reactDts?: string;
+    reactCjs?: string | null;
+  } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), "gate4-"));
   roots.push(root);
@@ -32,13 +44,20 @@ function fakePackage(
   if (!opts.noCategories) {
     exports["./forms"] = { import: "./dist/forms.js" };
     for (const rt of ["react", "preact"]) exports[`./${rt}/forms`] = EXPORT(rt, "forms");
+    if (opts.reactCjs !== undefined) {
+      exports["./react/forms"] = { ...EXPORT("react", "forms"), require: "./dist/react/forms.cjs" };
+    }
   }
   writeFileSync(join(root, "package.json"), JSON.stringify({ name: "fake", exports }));
   for (const rt of ["react", "preact"]) {
     mkdirSync(join(root, "dist", rt), { recursive: true });
     if (rt === "preact" && opts.breakPreact) continue;
-    writeFileSync(join(root, "dist", rt, "forms.js"), BODY);
-    writeFileSync(join(root, "dist", rt, "forms.d.ts"), BODY);
+    const react = rt === "react";
+    writeFileSync(join(root, "dist", rt, "forms.js"), (react && opts.reactJs) || BODY);
+    writeFileSync(join(root, "dist", rt, "forms.d.ts"), (react && opts.reactDts) || BODY);
+    if (react && typeof opts.reactCjs === "string") {
+      writeFileSync(join(root, "dist", rt, "forms.cjs"), opts.reactCjs);
+    }
   }
   if (opts.registry !== null) {
     writeFileSync(
@@ -240,5 +259,92 @@ describe("the two readers must agree", () => {
     expect(r.status).toBe(2);
     expect(r.out.toLowerCase()).toContain("disagree");
     expect(r.out).toContain("ghosts");
+  });
+});
+
+// Reviewer verdict on #73, hole 1: `export` text inside a STRING LITERAL counted as an export, so an
+// entry whose only export was a string passed. One probe per literal form the scanner masks
+// ('…', "…", `…`, and a template whose `${…}` holds the text), on the runtime entry and on the
+// type entry; plus positive controls proving the scanner does not over-mask.
+const PAD = "\n//# sourceMappingURL=forms.js.map ..............................\n";
+const go = (opts: Parameters<typeof fakePackage>[0]) =>
+  run(["--package-root", fakePackage(opts), "--skip-registry-check"], tmpdir());
+
+describe("Gate 4 masks string literals: export text inside a string is not an export", () => {
+  it.each([
+    ["single quotes", "const s = 'export const X = 1';"],
+    ["double quotes", 'const s = "export const X = 1";'],
+    ["template literal", "const s = `export const X = 1`;"],
+    ["template expression", "const s = `a ${`export const X = 1`} b`;"],
+    ["escaped quote kept inside the string", 'const s = "a \\" export { X }";'],
+  ])("%s on the runtime entry: exports-zero-symbols, naming the entry (exit 1)", (_l, body) => {
+    const r = go({ reactJs: `${body}${PAD}` });
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("exports-zero-symbols (./dist/react/forms.js)");
+  });
+
+  it("a string on the type entry: exports-zero-symbols naming the .d.ts (exit 1)", () => {
+    const r = go({ reactDts: `declare const s: "export declare const X: number";${PAD}` });
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("exports-zero-symbols (./dist/react/forms.d.ts)");
+  });
+
+  it.each([
+    ["a `//` inside a string is not a comment", 'const u = "http://x"; export { a };'],
+    ["a quote inside a comment is not a string", "// it's\nexport { a };"],
+    ["a quote inside a block comment", "/* don't */ export { a };"],
+    ["a quote inside a regex literal", "const r = /'/g; export { a };"],
+    ["a comment opener inside a string", 'const s = "/*"; export { a }; const t = "*/";'],
+    ["a string export name", 'export { a as "b c" };'],
+    ["minified ESM", "var a=1;export{a as b};"],
+    ["minified type-only export", "export type{T};"],
+    ["export after a template with an expression", "const s = `${a}`; export { a };"],
+  ])("positive control — %s: pass (exit 0)", (_l, body) => {
+    const r = go({ reactJs: `${body}${PAD}` });
+    expect(r.out).not.toContain("exports-zero-symbols");
+    expect(r.status).toBe(0);
+  });
+});
+
+// Reviewer verdict on #73, hole 2: the `require` (.cjs) entry was never checked. The recognised
+// CommonJS forms are the ones tsup emits in this package's dist/**/*.cjs (see the docstring of
+// count_exported_symbols): `exports.NAME = …` and `Object.defineProperty(exports, "NAME", …)`.
+const CJS = (body: string) => `"use client";\n'use strict';\n\n${body}\n//# sourceMappingURL=forms.cjs.map\n`;
+
+describe("Gate 4 checks the CommonJS (require) entry of each runtime subpath", () => {
+  it("a declared require entry with no file is cjs-file-not-found, naming it (exit 1)", () => {
+    const r = go({ reactCjs: null });
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("cjs-file-not-found (./dist/react/forms.cjs)");
+  });
+
+  it.each([
+    ["only a directive and a comment", "// exports.X = X;"],
+    ["only the __esModule marker", "Object.defineProperty(exports, '__esModule', { value: true });"],
+    ["export text inside a string", 'const s = "exports.X = X;";'],
+    ["export text inside a template", "const s = `exports.X = ${X}`;"],
+    ["a comparison, not an assignment", "if (exports.X == null) {}"],
+    ["esbuild's native form (not emitted here, unknown: fail closed)", "module.exports = __toCommonJS(x_exports);"],
+  ])("%s: cjs-exports-zero-symbols, naming the entry (exit 1)", (_l, body) => {
+    const r = go({ reactCjs: CJS(body) });
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("cjs-exports-zero-symbols (./dist/react/forms.cjs)");
+  });
+
+  it.each([
+    ["exports.NAME = NAME", "function Input() {}\nexports.Input = Input;"],
+    [
+      'Object.defineProperty(exports, "NAME", getter)',
+      'Object.defineProperty(exports, "ThemeError", {\n  enumerable: true,\n  get: function () { return t.ThemeError; }\n});',
+    ],
+    ["minified exports.NAME=", "var a=1;exports.a=a;"],
+  ])("positive control — %s: pass (exit 0)", (_l, body) => {
+    const r = go({ reactCjs: CJS(body) });
+    expect(r.out).not.toContain("cjs-");
+    expect(r.status).toBe(0);
+  });
+
+  it("an entry with no require field is not asked for one (pass, exit 0)", () => {
+    expect(go({}).status).toBe(0);
   });
 });
