@@ -60,6 +60,18 @@ describe("configToMarkdown (A-1 fallback)", () => {
     expect(md).toContain("Totals are incomplete");
   });
 
+  it("list: the cursor and its argument name are inserted verbatim, never read as replacement patterns ($&, $', $$)", () => {
+    const cfg = mutated(LIST_CONFIG, "paging", {
+      cursorPath: "nextCursor",
+      cursorArg: "x$&y$'z$$w",
+    });
+    const md = configToMarkdown(cfg, { ...LIST_PAYLOAD, nextCursor: "a$&b$'c$$d" }, "en");
+    // mdEscape escapes `&` only; mdCode wraps in a single-backtick span.
+    expect(md).toContain(
+      "More results: call the tool again with x$\\&y$'z$$w = ` a$&b$'c$$d `",
+    );
+  });
+
   it("list: an empty note adds nothing to the incomplete warning", () => {
     const cfg = { ...LIST_CONFIG, totalsScope: { completePath: "c", notePath: "n" } };
     const md = configToMarkdown(cfg, { ...LIST_PAYLOAD, c: false, n: "" }, "en");
