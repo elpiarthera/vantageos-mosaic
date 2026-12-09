@@ -15,22 +15,13 @@
     "gzip": true
   },
   {
-    "name": "dist/react/chart.js (with echarts)",
     "path": "dist/react/chart.js",
-    "limit": "1000 KB",
-    "gzip": true,
-    "ignore": [
-      "react",
-      "react-dom"
-    ]
+    "limit": "45 KB",
+    "gzip": true
   },
   {
-    "name": "dist/preact/chart.js (with echarts)",
     "path": "dist/preact/chart.js",
-    "limit": "1000 KB",
-    "gzip": true,
-    "ignore": [
-      "preact"
-    ]
+    "limit": "45 KB",
+    "gzip": true
   }
 ]
