@@ -272,23 +272,185 @@ def load_registry(registry_path: Path) -> set:
     return set(categories)
 
 
-def count_exported_symbols(text: str) -> int:
-    """
-    Count the symbols a built ESM/d.ts entry exports. Zero means the entry is a
-    shell: byte size cannot tell (a sourcemap comment alone exceeds --min-bytes).
+# Words after which a `/` starts a regular expression literal rather than a division.
+_REGEX_AFTER_WORDS = {
+    "return", "typeof", "instanceof", "in", "of", "new", "delete", "void", "throw", "case",
+    "do", "else", "yield", "await",
+}
+# Characters after which a `/` starts a regular expression literal rather than a division.
+_REGEX_AFTER_PUNCT = set("(,=:[!&|?{};+-*%<>~^")
 
-    Export forms recognised (the ES module export grammar, closed set):
+
+def mask_comments_and_strings(text: str) -> str:
+    """
+    Blank every comment, string literal, template literal and regular expression literal of a
+    JS/TS text, keeping its length and its newlines, so a regex over the result only sees code.
+
+    One left-to-right scanner handles comments and strings together: a `//` or `/*` inside a
+    string is not a comment, and a quote inside a comment or a regex literal is not a string.
+    Forms: `// …` and `/* … */` comments; '…' and "…" strings (backslash escapes); `…` templates,
+    WHOLE: the `${…}` expressions are blanked with the template (a built entry never declares an
+    export inside a template expression), scanned only to find the template's real end, nested
+    strings and templates included; /…/flags regex literals (backslash escapes and `[…]` classes),
+    recognised after an operator, an opening bracket or a keyword such as `return`.
+    An unterminated literal or comment blanks to the end of the text: the check then counts fewer
+    exports, never more (fail closed).
+    """
+    out = list(text)
+    n = len(text)
+    i = 0
+    # stack of open template frames: ["tpl"] = in template text, an int = brace depth inside ${…}
+    stack: list = []
+    prev = ""  # last significant token: a punctuation char, a word, or "v" for a value
+
+    def blank(a: int, b: int) -> None:
+        for k in range(a, min(b, n)):
+            if out[k] != "\n":
+                out[k] = " "
+
+    while i < n:
+        c = text[i]
+        if stack and stack[-1] == "tpl":
+            if c == "\\":
+                blank(i, i + 2)
+                i += 2
+            elif c == "`":
+                blank(i, i + 1)
+                stack.pop()
+                i += 1
+                if not stack:
+                    prev = "v"
+            elif c == "$" and text.startswith("${", i):
+                blank(i, i + 2)
+                stack.append(0)
+                i += 2
+            else:
+                blank(i, i + 1)
+                i += 1
+            continue
+        start = i
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            blank(start, i)
+            continue
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            blank(start, i)
+            continue
+        if c in "'\"":
+            i += 1
+            while i < n and text[i] != c and text[i] != "\n":
+                i += 2 if text[i] == "\\" else 1
+            i = min(i, n)
+            blank(start + 1, i)  # the content; the quotes stay
+            if i < n and text[i] == c:
+                i += 1
+            if stack:
+                blank(start, i)
+            prev = "v"
+            continue
+        if c == "`":
+            blank(i, i + 1)
+            stack.append("tpl")
+            i += 1
+            continue
+        if c == "/" and (prev == "" or prev in _REGEX_AFTER_PUNCT or prev in _REGEX_AFTER_WORDS):
+            i += 1
+            in_class = False
+            while i < n and text[i] != "\n":
+                ch = text[i]
+                if ch == "\\":
+                    i += 2
+                    continue
+                if ch == "[":
+                    in_class = True
+                elif ch == "]":
+                    in_class = False
+                elif ch == "/" and not in_class:
+                    break
+                i += 1
+            i = min(i + 1, n)
+            while i < n and (text[i].isalnum() or text[i] in "_$"):
+                i += 1
+            blank(start, i)
+            prev = "v"
+            continue
+        if c.isalnum() or c in "_$":
+            while i < n and (text[i].isalnum() or text[i] in "_$"):
+                i += 1
+            word = text[start:i]
+            prev = word if word in _REGEX_AFTER_WORDS else "v"
+        else:
+            if stack and isinstance(stack[-1], int):  # inside a ${…} expression
+                if c == "{":
+                    stack[-1] += 1
+                elif c == "}":
+                    if stack[-1] == 0:
+                        stack.pop()  # back to the enclosing template's text
+                    else:
+                        stack[-1] -= 1
+            if not c.isspace():
+                prev = "v" if c in ")]}" else c
+            i += 1
+        if stack:
+            blank(start, i)
+    return "".join(out)
+
+
+_IDENT = r"[A-Za-z_$][\w$]*"
+_CJS_ASSIGN = re.compile(rf"(?<![\w$.])exports\.({_IDENT})\s*=(?![=>])")
+_CJS_DEFINE = re.compile(r"""\bObject\.defineProperty\(\s*exports\s*,\s*['"]""")
+_CJS_DEFINE_NAME = re.compile(rf"""\bObject\.defineProperty\(\s*exports\s*,\s*(['"])({_IDENT})\1""")
+
+
+def count_exported_symbols(text: str, module_format: str = "esm") -> int:
+    """
+    Count the symbols a built entry exports. Zero means the entry is a shell: byte size cannot
+    tell (a sourcemap comment alone exceeds --min-bytes). Comments, string literals, template
+    literals (whole, `${…}` included) and regex literals are blanked first
+    (mask_comments_and_strings), so export text inside a string or a comment counts 0.
+
+    module_format="esm" (the `import` entry and the `types` .d.ts entry). Forms recognised (the
+    ES module export grammar, closed set; whitespace optional where the grammar allows, so
+    minified output such as `export{a as b}` counts):
       export { a, b as c }            (also `export { a } from "x"`, `export type { T }`)
       export * from "x"  /  export * as ns from "x"
       export [declare] const|let|var|function|class|interface|type|enum|namespace|abstract|async NAME
       export default ...
-    `export {}` (no names) counts 0. Anything else counts 0 and the entry is
-    reported by name: the check fails closed, it never skips an entry it cannot read.
+    `export {}` (no names) counts 0.
+
+    module_format="cjs" (the `require` entry). Forms recognised = the forms tsup emits in this
+    package's built dist/**/*.cjs (tsup with `treeshake: true`, rollup-style CommonJS output),
+    derived from a census of all 28 built .cjs files:
+      exports.NAME = …                              (27 of 28 files)
+      Object.defineProperty(exports, "NAME", {…})   (re-export getter; dist/server/config-view.cjs)
+    `Object.defineProperty(exports, '__esModule', …)` is a marker, not a symbol: it counts 0.
+    NOT recognised, because tsup does not emit them here: esbuild's native CommonJS form
+    (`__export(target, { NAME: … })` + `module.exports = __toCommonJS(target)`, emitted when
+    treeshake is off), `module.exports = {…}`, and `exports["NAME"] = …`. Such an entry counts 0
+    and is reported by name, so a build-config change that switches the output form fails loudly
+    instead of passing unread.
+
+    Anything else counts 0 and the entry is reported by name: the check fails closed, it never
+    skips an entry it cannot read.
     """
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    text = re.sub(r"(?m)//.*$", "", text)
+    text_masked = mask_comments_and_strings(text)
+    if module_format == "cjs":
+        names = set(_CJS_ASSIGN.findall(text_masked))
+        for m in _CJS_DEFINE.finditer(text_masked):
+            # the name sits inside a (masked) string: read it at the same offset in the original
+            original = _CJS_DEFINE_NAME.match(text, m.start())
+            if original:
+                names.add(original.group(2))
+        names.discard("__esModule")
+        return len(names)
+    if module_format != "esm":
+        raise ValueError(f"unknown module format {module_format!r}")
+    text = text_masked
     n = 0
-    for m in re.finditer(r"\bexport\s+(?:type\s+)?\{([^}]*)\}", text):
+    for m in re.finditer(r"\bexport\s*(?:type\s*)?\{([^}]*)\}", text):
         n += len([x for x in m.group(1).split(",") if x.strip()])
     n += len(re.findall(r"\bexport\s*\*", text))
     n += len(re.findall(
@@ -297,6 +459,13 @@ def count_exported_symbols(text: str) -> int:
         text,
     ))
     return n
+
+
+def _read_entry(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as err:
+        die(f"could not read built entry {path}: {err}")
 
 
 def check_file(exports: dict, exports_key: str, package_root: Path, min_bytes: int):
@@ -308,31 +477,37 @@ def check_file(exports: dict, exports_key: str, package_root: Path, min_bytes: i
         return "not-in-exports-map"
     entry = exports[exports_key]
     # Prefer 'import' field; fall back to 'module' then 'require'
-    dist_rel = entry.get("import") or entry.get("module") or entry.get("require")
-    if not dist_rel:
+    dist_field = next((f for f in ("import", "module", "require") if entry.get(f)), None)
+    if dist_field is None:
         return "no-import-field"
+    dist_rel = entry[dist_field]
+    dist_format = "cjs" if dist_field == "require" else "esm"
     dist_abs = (package_root / dist_rel).resolve()
     if not dist_abs.exists():
         return "file-not-found"
     size = dist_abs.stat().st_size
     if size < min_bytes:
         return f"file-empty"
-    # Content, not presence: consumers import symbols. Check BOTH surfaces they
-    # resolve through the exports map: the runtime entry ("import") and the type
-    # entry ("types"). A populated entry must export >= 1 symbol on each.
+    # Content, not presence: consumers import symbols. Check EVERY surface they
+    # resolve through the exports map: the runtime entry ("import"), the type
+    # entry ("types") and, when declared, the CommonJS entry ("require").
+    # A populated entry must export >= 1 symbol on each.
     types_rel = entry.get("types")
     if not types_rel:
         return "no-types-field"
     types_abs = (package_root / types_rel).resolve()
     if not types_abs.exists():
         return f"types-file-not-found ({types_rel})"
-    for rel, path in ((dist_rel, dist_abs), (types_rel, types_abs)):
-        try:
-            text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as err:
-            die(f"could not read built entry {path}: {err}")
-        if count_exported_symbols(text) == 0:
+    for rel, path, fmt in ((dist_rel, dist_abs, dist_format), (types_rel, types_abs, "esm")):
+        if count_exported_symbols(_read_entry(path), fmt) == 0:
             return f"exports-zero-symbols ({rel})"
+    cjs_rel = entry.get("require")
+    if cjs_rel and dist_field != "require":
+        cjs_abs = (package_root / cjs_rel).resolve()
+        if not cjs_abs.is_file():
+            return f"cjs-file-not-found ({cjs_rel})"
+        if count_exported_symbols(_read_entry(cjs_abs), "cjs") == 0:
+            return f"cjs-exports-zero-symbols ({cjs_rel})"
     return None
 
 
