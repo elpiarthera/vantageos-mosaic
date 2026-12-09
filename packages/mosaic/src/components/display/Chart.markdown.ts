@@ -1,5 +1,5 @@
-import { t } from "../../i18n/strings.js";
 import { mdEscape, mdHeading, mdTable } from "../shared/markdown.js";
+import { chartT } from "./Chart.i18n.js";
 import { chartTable } from "./Chart.logic.js";
 import { ChartPropsSchema } from "./Chart.schema.js";
 
@@ -11,10 +11,10 @@ import { ChartPropsSchema } from "./Chart.schema.js";
 export function chartToMarkdown(props: unknown, locale: "en" | "fr" = "en"): string {
   const parsed = ChartPropsSchema.safeParse(props);
   if (!parsed.success || !parsed.data.option) {
-    return `${mdHeading(t("Chart.title", locale))}\n\n${t("Chart.empty.message", locale)}\n`;
+    return `${mdHeading(chartT("Chart.title", locale))}\n\n${chartT("Chart.empty.message", locale)}\n`;
   }
   const option = parsed.data.option;
-  const title = mdHeading(mdEscape(option.title?.text ?? t("Chart.title", locale)));
+  const title = mdHeading(mdEscape(option.title?.text ?? chartT("Chart.title", locale)));
   const subtitle = option.title?.subtext ? `\n${mdEscape(option.title.subtext)}\n` : "";
   const table = chartTable(option, locale);
   const body = mdTable(

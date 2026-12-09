@@ -4,11 +4,12 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { colors } from "@vantageos/mosaic-tokens";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type MosaicI18nKey, t } from "../../i18n/strings";
+import { type MosaicI18nKey, t as sharedT } from "../../i18n/strings";
 import * as preactChart from "../../runtimes/preact/chart/index.js";
 import * as reactChart from "../../runtimes/react/chart/index.js";
 import { Chart } from "./Chart";
 import corpus from "./Chart.eval-corpus.json";
+import { type ChartI18nKey, chartT } from "./Chart.i18n";
 import { chartTable, oklchToRgb, resolveChartPalette, toEChartsOption } from "./Chart.logic";
 import { chartToMarkdown } from "./Chart.markdown";
 import { type ChartProps, ChartPropsSchema, validateChartProps } from "./Chart.schema";
@@ -16,7 +17,11 @@ import { type ChartProps, ChartPropsSchema, validateChartProps } from "./Chart.s
 // ── ECharts mock — jsdom has no canvas; the test asserts on what is HANDED to ECharts. ─────────
 const ec = vi.hoisted(() => {
   const instance = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
-  return { instance, init: vi.fn(() => instance), use: vi.fn() };
+  return {
+    instance,
+    init: vi.fn((_host: HTMLElement, _theme: unknown, _opts: unknown) => instance),
+    use: vi.fn(),
+  };
 });
 vi.mock("echarts/core", () => ({ init: ec.init, use: ec.use }));
 vi.mock("echarts/charts", () => ({
@@ -357,7 +362,7 @@ describe("Chart — rendering through ECharts", () => {
 describe("Chart — states, fullscreen, a11y", () => {
   it("unknown key: error state with the i18n message, ECharts never initialised", () => {
     render(<Chart {...({ option: { ...LINE.option, dataZoom: [] } } as unknown as ChartProps)} />);
-    expect(screen.getByRole("alert").textContent).toBe(t("Chart.error.invalidProps", "en"));
+    expect(screen.getByRole("alert").textContent).toBe(chartT("Chart.error.invalidProps", "en"));
     expect(ec.init).not.toHaveBeenCalled();
   });
 
@@ -372,13 +377,13 @@ describe("Chart — states, fullscreen, a11y", () => {
 
   it("empty args show the empty state, no instance", () => {
     render(<Chart />);
-    expect(screen.queryAllByText(t("Chart.empty.message", "en"))).toHaveLength(1);
+    expect(screen.queryAllByText(chartT("Chart.empty.message", "en"))).toHaveLength(1);
     expect(ec.init).not.toHaveBeenCalled();
   });
 
   it("loading shows a skeleton, no instance", () => {
     render(<Chart {...LINE} loading locale="fr" />);
-    expect(screen.getByLabelText(t("Chart.loading", "fr"))).toBeDefined();
+    expect(screen.getByLabelText(chartT("Chart.loading", "fr"))).toBeDefined();
     expect(ec.init).not.toHaveBeenCalled();
   });
 
@@ -397,7 +402,7 @@ describe("Chart — states, fullscreen, a11y", () => {
     render(<Chart {...LINE} />);
     const table = screen.getByRole("table");
     expect(table.querySelector("caption")?.textContent).toBe(
-      t("Chart.table.caption", "en").replace("{name}", "Monthly revenue"),
+      chartT("Chart.table.caption", "en").replace("{name}", "Monthly revenue"),
     );
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
     expect(headers).toEqual(["Month", "Revenue"]);
@@ -408,7 +413,7 @@ describe("Chart — states, fullscreen, a11y", () => {
   it("fullscreen button asks the host (onRequestFullscreen), localised; hidden once fullscreen", () => {
     const onRequestFullscreen = vi.fn();
     const { rerender } = render(<Chart {...LINE} onRequestFullscreen={onRequestFullscreen} />);
-    fireEvent.click(screen.getByRole("button", { name: t("Chart.fullscreen", "en") }));
+    fireEvent.click(screen.getByRole("button", { name: chartT("Chart.fullscreen", "en") }));
     expect(onRequestFullscreen).toHaveBeenCalledTimes(1);
     rerender(
       <Chart {...LINE} displayMode="fullscreen" onRequestFullscreen={onRequestFullscreen} />,
@@ -512,7 +517,7 @@ describe("Chart logic — tokens to ECharts colours", () => {
       },
     }).option;
     const table = chartTable(o as NonNullable<typeof o>, "en");
-    expect(table.headers).toEqual([t("Chart.table.category", "en"), "Series 1"]);
+    expect(table.headers).toEqual([chartT("Chart.table.category", "en"), "Series 1"]);
     expect(table.rows).toEqual([
       ["first", "1"],
       ["named", "2"],
@@ -547,7 +552,7 @@ describe("Chart logic — tokens to ECharts colours", () => {
   it("table: pie lists name and value", () => {
     const o = ChartPropsSchema.parse(PIE).option;
     expect(chartTable(o as NonNullable<typeof o>, "fr")).toEqual({
-      headers: [t("Chart.table.category", "fr"), t("Chart.table.value", "fr")],
+      headers: [chartT("Chart.table.category", "fr"), chartT("Chart.table.value", "fr")],
       rows: [
         ["Search", "60"],
         ["Direct", "40"],
@@ -569,10 +574,10 @@ describe("Chart — markdown fallback (series as a table)", () => {
 
   it("pie and FR headers; unnamed series numbered in FR", () => {
     expect(chartToMarkdown(PIE, "fr")).toContain(
-      `| ${t("Chart.table.category", "fr")} | ${t("Chart.table.value", "fr")} |`,
+      `| ${chartT("Chart.table.category", "fr")} | ${chartT("Chart.table.value", "fr")} |`,
     );
     expect(chartToMarkdown(BAR, "fr")).toContain("Série 2");
-    expect(chartToMarkdown(BAR, "fr")).toContain(`# ${t("Chart.title", "fr")}`);
+    expect(chartToMarkdown(BAR, "fr")).toContain(`# ${chartT("Chart.title", "fr")}`);
   });
 
   it("escapes untrusted labels (model reads the markdown)", () => {
@@ -591,9 +596,9 @@ describe("Chart — markdown fallback (series as a table)", () => {
   });
 
   it("empty and invalid props give a meaningful message", () => {
-    expect(chartToMarkdown({}, "en")).toContain(t("Chart.empty.message", "en"));
+    expect(chartToMarkdown({}, "en")).toContain(chartT("Chart.empty.message", "en"));
     expect(chartToMarkdown({ option: { series: [{ type: "scatter" }] } }, "fr")).toContain(
-      t("Chart.empty.message", "fr"),
+      chartT("Chart.empty.message", "fr"),
     );
   });
 
@@ -649,10 +654,12 @@ describe("Chart — i18n EN + FR", () => {
     }
   });
 
-  it("strings.ts mirrors the locales in both languages", () => {
+  it("chartT resolves every key in both languages; the shared root table stays Chart-free", () => {
     for (const k of keys) {
-      expect(t(k as MosaicI18nKey, "en")).toBe(ownEn[k]);
-      expect(t(k as MosaicI18nKey, "fr")).toBe(ownFr[k]);
+      expect(chartT(k as ChartI18nKey, "en")).toBe(ownEn[k]);
+      expect(chartT(k as ChartI18nKey, "fr")).toBe(ownFr[k]);
+      // the root strings table (bundled in dist/index.js) carries no Chart key: t() falls back to undefined
+      expect(sharedT(k as MosaicI18nKey, "en")).toBeUndefined();
     }
   });
 
