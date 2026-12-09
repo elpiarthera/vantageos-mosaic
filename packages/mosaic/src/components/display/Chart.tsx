@@ -160,7 +160,7 @@ export function Chart(raw: ChartViewProps) {
         style={{ width: "100%", height: fullscreen ? FULLSCREEN_HEIGHT : `${p.height}px` }}
       />
       <table className="sr-only">
-        <caption>{chartT("Chart.table.caption", p.locale).replace("{name}", name)}</caption>
+        <caption>{chartT("Chart.table.caption", p.locale).replace("{name}", () => name)}</caption>
         <thead>
           <tr>
             {table.headers.map((h, i) => (
