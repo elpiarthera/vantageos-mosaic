@@ -15,6 +15,14 @@ import * as root from "../index.js";
 
 const PKG = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
+/** A `message` event carrying `data` and `source` (Node's MessageEvent validates `source`). */
+function chunkFrom(source: unknown, data: unknown): Event {
+  const ev = new Event("message");
+  Object.defineProperty(ev, "data", { value: data });
+  Object.defineProperty(ev, "source", { value: source });
+  return ev;
+}
+
 describe("@vantageos/mosaic/streaming entry", () => {
   // Node environment (esbuild, loaded by the tsup config, refuses jsdom); the stream test
   // supplies its own `window` as a plain EventTarget.
@@ -57,18 +65,20 @@ describe("@vantageos/mosaic/streaming entry", () => {
     const { createPostMessageObservable, MOSAIC_STREAM_CHUNK_TYPE } = await import(
       /* @vite-ignore */ entryPath
     );
-    const win = new EventTarget();
+    // Only the host (window.parent) may stream: the messages are posted with that source.
+    const parent = { name: "host" };
+    const win = Object.assign(new EventTarget(), { parent });
     vi.stubGlobal("window", win);
     const stream$ = createPostMessageObservable();
     expect(stream$).toBeInstanceOf(Observable);
     const got: unknown[] = [];
     const sub = stream$.subscribe((v: unknown) => got.push(v));
     win.dispatchEvent(
-      new MessageEvent("message", { data: { type: MOSAIC_STREAM_CHUNK_TYPE, data: { a: 1 } } }),
+      chunkFrom(parent, { type: MOSAIC_STREAM_CHUNK_TYPE, data: { a: 1 } }),
     );
-    win.dispatchEvent(new MessageEvent("message", { data: { type: "other", data: { b: 2 } } }));
+    win.dispatchEvent(chunkFrom(parent, { type: "other", data: { b: 2 } }));
     win.dispatchEvent(
-      new MessageEvent("message", { data: { type: MOSAIC_STREAM_CHUNK_TYPE, params: { c: 3 } } }),
+      chunkFrom(parent, { type: MOSAIC_STREAM_CHUNK_TYPE, params: { c: 3 } }),
     );
     sub.unsubscribe();
     expect(got).toEqual([{ a: 1 }, { c: 3 }]);

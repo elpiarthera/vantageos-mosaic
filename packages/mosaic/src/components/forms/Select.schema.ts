@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-// i18nKeys: Select.placeholder, Select.search.placeholder, Select.empty
+// i18nKeys: Select.placeholder, Select.search.placeholder, Select.search.ariaLabel, Select.empty
 
 /**
  * Select primitive — single-select dropdown with optional search.

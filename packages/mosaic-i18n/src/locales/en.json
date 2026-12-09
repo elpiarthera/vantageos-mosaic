@@ -229,9 +229,11 @@
     },
     "placeholder": "Select options…",
     "search": {
-      "placeholder": "Search…"
+      "placeholder": "Search…",
+      "ariaLabel": "Search options"
     },
-    "empty": "No options available"
+    "empty": "No options available",
+    "selectedCount": "{n} selected"
   },
   "RadioGroup": {
     "aria": {
@@ -245,7 +247,8 @@
   "Select": {
     "placeholder": "Select an option…",
     "search": {
-      "placeholder": "Search…"
+      "placeholder": "Search…",
+      "ariaLabel": "Search options"
     },
     "empty": "No options available",
     "error": {

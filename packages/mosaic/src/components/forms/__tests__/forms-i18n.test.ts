@@ -67,6 +67,8 @@ const FORMS_KEYS: MosaicI18nKey[] = [
   "MultiSelect.placeholder",
   "MultiSelect.search.placeholder",
   "MultiSelect.empty",
+  "MultiSelect.selectedCount",
+  "MultiSelect.search.ariaLabel",
   "MultiSelect.error.invalidProps",
   // RadioGroup
   "RadioGroup.aria.label",
@@ -76,6 +78,7 @@ const FORMS_KEYS: MosaicI18nKey[] = [
   "Select.placeholder",
   "Select.search.placeholder",
   "Select.empty",
+  "Select.search.ariaLabel",
   "Select.error.required",
   "Select.error.invalidProps",
 ];
