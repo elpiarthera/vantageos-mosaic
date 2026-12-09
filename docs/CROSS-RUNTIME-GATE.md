@@ -13,9 +13,17 @@ runtimes:
 - `./preact/<category>` → a non-empty `dist/preact/<category>.js`
 
 "Non-empty" means the built dist artifact exists and is at least `--min-bytes`
-bytes (default 50). The gate inspects the real `dist/` files named by the
-`exports` map — not just the presence of the export key — so an empty stub or a
-build that silently dropped a runtime pass is caught.
+bytes (default 50), AND that every file the entry's `exports` map names exports
+at least one symbol: the `import` `.js`, the `types` `.d.ts` and, when the entry
+declares one, the `require` `.cjs` (CommonJS forms recognised: those tsup emits
+here, `exports.NAME = …` and `Object.defineProperty(exports, "NAME", …)`).
+Comments, string literals, template literals and regex literals are masked
+before counting, so `export` text inside a string is not an export. A file that
+exports nothing is reported by name (`exports-zero-symbols (<file>)`,
+`cjs-exports-zero-symbols (<file>)`, `cjs-file-not-found (<file>)`). The gate
+inspects the real `dist/` files named by the `exports` map — not just the
+presence of the export key — so an empty stub or a build that silently dropped
+a runtime pass is caught.
 
 Categories excluded from the check (they are not component categories):
 `.`, `./react`, `./preact`, `./tokens`, `./server`, `./registry.yaml`.
@@ -23,9 +31,9 @@ Categories excluded from the check (they are not component categories):
 When PyYAML is available the gate also runs an optional **registry
 cross-check** (Step 5): every `category` declared in
 `packages/mosaic/registry.yaml` must have its bare + `/react` + `/preact`
-export keys present. PyYAML is **not** required — the gate degrades gracefully
-(prints a WARNING, skips Step 5) and the package.json-exports coverage check
-still runs and still gates.
+export keys present. PyYAML is **not** required — without it the gate reads the
+registry with its built-in reader, so Step 5 always runs; a missing or unreadable
+registry is exit 2 unless `--skip-registry-check` is passed.
 
 ## EN — Why (the v0.3.0 GA blocker)
 
@@ -121,7 +129,15 @@ pour **les deux** runtimes :
 - `./preact/<catégorie>` → un `dist/preact/<catégorie>.js` non vide
 
 « Non vide » signifie que l'artefact `dist/` construit existe et pèse au moins
-`--min-bytes` octets (50 par défaut). Le gate inspecte les vrais fichiers
+`--min-bytes` octets (50 par défaut), ET que chaque fichier nommé par l'entrée
+`exports` exporte au moins un symbole : le `.js` `import`, le `.d.ts` `types`
+et, si l'entrée en déclare un, le `.cjs` `require` (formes CommonJS reconnues :
+celles que tsup émet ici, `exports.NOM = …` et
+`Object.defineProperty(exports, "NOM", …)`). Les commentaires, chaînes
+littérales, gabarits et expressions régulières littérales sont masqués avant le
+comptage : un texte `export` dans une chaîne n'est pas un export. Un fichier qui
+n'exporte rien est signalé par son nom (`exports-zero-symbols (<fichier>)`,
+`cjs-exports-zero-symbols (<fichier>)`, `cjs-file-not-found (<fichier>)`). Le gate inspecte les vrais fichiers
 `dist/` nommés par la map `exports` — pas seulement la présence de la clé — donc
 un stub vide ou une passe de build silencieusement perdue est détecté.
 
@@ -131,8 +147,9 @@ Catégories exclues (ce ne sont pas des catégories de composant) :
 Si PyYAML est disponible, le gate exécute aussi un **contre-contrôle registry**
 optionnel (Étape 5) : chaque `category` déclarée dans
 `packages/mosaic/registry.yaml` doit avoir ses clés `nue` + `/react` +
-`/preact`. PyYAML n'est **pas** requis — le gate se dégrade proprement (WARNING,
-saute l'Étape 5) et la couverture package.json-exports continue de bloquer.
+`/preact`. PyYAML n'est **pas** requis — sans lui le gate lit le registry avec
+son lecteur intégré, donc l'Étape 5 s'exécute toujours ; un registry absent ou
+illisible donne exit 2 sauf si `--skip-registry-check` est passé.
 
 ## FR — Pourquoi (le blocker GA v0.3.0)
 

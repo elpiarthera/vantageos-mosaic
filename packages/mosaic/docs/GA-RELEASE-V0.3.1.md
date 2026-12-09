@@ -74,7 +74,7 @@ The following pipeline gates must all be green before any `npm publish` is execu
 | `build-parity-cross-runtime` (Gate 1) | `dist/react/<cat>` × 3 extensions + `dist/preact/<cat>` × 2 extensions for all 7 categories | Yes — must be green before Gate 4 |
 | `peerDeps-optionality` (Gate 2) | Smoke fixtures (react-only + preact-only isolated install) both exit 0 | Yes |
 | `coherence` (Gate 3, ship-blocker) | `@vantageos/mosaic-tokens` coherence suite (10 tests) | Yes |
-| `cross-runtime-subpath-coverage` (Gate 4) | `cross-runtime-subpath-coverage-check.py --ga-mode` — 0 missing `react/<cat>` + `preact/<cat>` entries | Yes — needs Gate 1 |
+| `cross-runtime-subpath-coverage` (Gate 4) | `cross-runtime-subpath-coverage-check.py --ga-mode` — 0 missing `react/<cat>` + `preact/<cat>` entries; each entry's built `.js`, `.d.ts` and, when declared, `require` `.cjs` exports at least one symbol (comments and string literals masked) | Yes — needs Gate 1 |
 
 **Rule:** `npm-publish` CI job runs only when all five gate jobs above are green. This is
 enforced at the `needs:` level in `.github/workflows/ci.yml`.
@@ -122,7 +122,7 @@ Les gates de pipeline suivants doivent tous être verts avant tout `npm publish`
 | `build-parity-cross-runtime` (Gate 1) | `dist/react/<cat>` × 3 extensions + `dist/preact/<cat>` × 2 extensions pour 7 catégories | Oui — doit être vert avant Gate 4 |
 | `peerDeps-optionality` (Gate 2) | Fixtures smoke (react-only + preact-only install isolé) toutes en exit 0 | Oui |
 | `coherence` (Gate 3, ship-blocker) | Suite de cohérence `@vantageos/mosaic-tokens` (10 tests) | Oui |
-| `cross-runtime-subpath-coverage` (Gate 4) | `cross-runtime-subpath-coverage-check.py --ga-mode` — 0 entrées `react/<cat>` + `preact/<cat>` manquantes | Oui — nécessite Gate 1 |
+| `cross-runtime-subpath-coverage` (Gate 4) | `cross-runtime-subpath-coverage-check.py --ga-mode` — 0 entrées `react/<cat>` + `preact/<cat>` manquantes ; le `.js`, le `.d.ts` et, s'il est déclaré, le `.cjs` `require` de chaque entrée exportent au moins un symbole (commentaires et chaînes littérales masqués) | Oui — nécessite Gate 1 |
 
 #### 2.2 Gate d'approbation Eta
 
