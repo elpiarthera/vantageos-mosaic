@@ -131,7 +131,7 @@ export function viewModelContextContract(runtime: string, mount: MountView): voi
       expect(calls.at(-1)).toEqual(stateUpdate({ count: 1 }));
       expect(calls).toHaveLength(2);
       // functional updater reads the current value
-      await h.act(() => h.state("s")[1]((n) => (n as number) + 10));
+      await h.act(() => h.state("s")[1]((n: unknown) => (n as number) + 10));
       await settle();
       expect(h.state("s")[0]).toBe(11);
       expect(calls.at(-1)).toEqual(stateUpdate({ count: 11 }));
