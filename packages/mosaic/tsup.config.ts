@@ -76,7 +76,8 @@ const reactToPreact: EsbuildPlugin = {
  *      `import { tokens } from "@vantageos/mosaic/tokens"`. Skeleton only
  *      until T3-B implements the upstream tokens package.
  *
- * Empty runtime barrels (`export {}`) compile to empty bundles cleanly.
+ * The bare runtime barrels (`react/index`, `preact/index`) re-export the category barrels and the
+ * host hooks that load no optional peer; Gate 4 and Gate 2's exports probe fail on an empty one.
  * Drift gate walks `src/components/**` only — runtime tree is invisible to it.
  */
 

@@ -32,6 +32,8 @@
 #     to the working directory (the canonical default is cwd-relative).
 #   - the registry cross-check never skips: PyYAML absent -> built-in reader; registry absent ->
 #     exit 2 unless --skip-registry-check is passed explicitly.
+#   - the bare runtime barrels ./react and ./preact are no longer excluded: each one the exports
+#     map declares goes through check_file (Step 4b), so an empty barrel is exit 1 by name.
 # =============================================================================
 """
 mosaic-cross-runtime-subpath-coverage-check — check.py
@@ -87,14 +89,19 @@ DEFAULT_PACKAGE_ROOT = Path(__file__).resolve().parent.parent
 # per-runtime counterpart by design, like ./tokens and ./server.
 EXCLUDED_KEYS = {
     ".",
-    "./react",
-    "./preact",
     "./tokens",
     "./server",
     "./view-config",
     "./streaming",
     "./registry.yaml",
 }
+
+# The bare runtime barrels. They are not component categories (discover_categories skips them),
+# but a consumer imports them like any entry, so each one the exports map declares goes through
+# the same check_file as a category subpath: an empty barrel (`export {};`) is a coverage gap
+# reported by name. A runtime the exports map does not declare is not graded here.
+RUNTIMES = ("react", "preact")
+RUNTIME_BARREL_KEYS = {f"./{rt}" for rt in RUNTIMES}
 
 # DEVIATION (see header): vantageos-mosaic exports are runtime-prefixed
 # (./react/<cat>, ./preact/<cat>). The canonical skill assumes category-prefixed
@@ -176,7 +183,7 @@ def discover_categories(exports: dict, ga_mode: bool) -> list[str]:
     """Return bare-import category names (e.g. 'forms' from './forms')."""
     categories = []
     for key in exports:
-        if key in EXCLUDED_KEYS:
+        if key in EXCLUDED_KEYS or key in RUNTIME_BARREL_KEYS:
             continue
         if not key.startswith("./"):
             continue
@@ -527,7 +534,7 @@ def run_check(
 
     # Step 4 — verify each bare-export category
     for cat in categories:
-        for runtime in ("react", "preact"):
+        for runtime in RUNTIMES:
             subpath = _subpath(cat, runtime)
             reason = check_file(exports, subpath, package_root, min_bytes)
             if reason:
@@ -536,6 +543,18 @@ def run_check(
                     "subpath": subpath,
                     "reason": reason,
                 })
+
+    # Step 4b — the bare runtime barrels (./react, ./preact): same check_file, same symbol count
+    for barrel in sorted(RUNTIME_BARREL_KEYS):
+        if barrel not in exports:
+            continue
+        reason = check_file(exports, barrel, package_root, min_bytes)
+        if reason:
+            missing.append({
+                "component": barrel[2:],
+                "subpath": barrel,
+                "reason": reason,
+            })
 
     # Step 5 — registry cross-check
     if registry_categories is not None:
@@ -575,7 +594,8 @@ def emit_human(result: dict, package_root: Path, registry_path: Optional[Path], 
     if result["pass"]:
         print(f"PASS (0 missing entries)")
         print()
-        print(f"All {categories_count} categories have /react and /preact counterparts exporting at least one symbol.")
+        print(f"All {categories_count} categories have /react and /preact counterparts exporting at least one symbol,")
+        print("and every bare runtime barrel the exports map declares (./react, ./preact) exports at least one symbol.")
     else:
         n = len(result["missing"])
         print(f"FAIL ({n} missing {'entry' if n == 1 else 'entries'})")

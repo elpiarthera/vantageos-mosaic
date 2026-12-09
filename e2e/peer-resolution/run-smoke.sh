@@ -68,6 +68,32 @@ EOF
       "$MOSAIC_TGZ" "$TOKENS_TGZ" ${FIXTURE_PEERS[$fixture]} )
 
   ( cd "$CONSUMER" && node index.mjs )
+
+  # Every-exports-key probe, phase 1: the react-only consumer holds exactly the README's React
+  # install line (react + react-dom). Every JS key of the PACKED exports map must load with at
+  # least one export, or be refused for an absent optional peer its built entry imports.
+  if [ "$fixture" = "react-only" ]; then
+    echo "=== Gate 2 exports probe: README React consumer (react + react-dom) ==="
+    cp "$ROOT/e2e/peer-resolution/exports-probe.mjs" "$CONSUMER/exports-probe.mjs"
+    PROBE_MISSING="$TARBALL_DIR/probe-missing-peers.txt"
+    ( cd "$CONSUMER" && node exports-probe.mjs --missing-out "$PROBE_MISSING" )
+  fi
 done
 
-echo "PASS: Gate 2 peerDeps optionality smoke — all fixtures green"
+# Every-exports-key probe, phase 2: a fresh consumer with the README React peers PLUS every
+# optional peer phase 1 found a key refusing without (written by the probe, at the range
+# package.json declares). Every JS key must now load with at least one export.
+echo "=== Gate 2 exports probe: with the optional peers the refused keys need ==="
+mapfile -t PROBE_PEERS < "$PROBE_MISSING"
+echo "optional peers added: ${PROBE_PEERS[*]:-(none: phase 1 refused no key)}"
+CONSUMER="$(mktemp -d)"
+CONSUMERS+=("$CONSUMER")
+printf '%s\n' '{ "name": "mosaic-exports-probe-with-peers-consumer", "version": "0.0.0", "private": true, "type": "module" }' \
+  > "$CONSUMER/package.json"
+cp "$ROOT/e2e/peer-resolution/exports-probe.mjs" "$CONSUMER/exports-probe.mjs"
+( cd "$CONSUMER" && npm install --no-package-lock --no-save --no-audit --no-fund \
+    --legacy-peer-deps --silent \
+    "$MOSAIC_TGZ" "$TOKENS_TGZ" ${FIXTURE_PEERS[react-only]} "${PROBE_PEERS[@]}" )
+( cd "$CONSUMER" && node exports-probe.mjs --expect-all-load )
+
+echo "PASS: Gate 2 peerDeps optionality smoke — all fixtures and the exports probe green"
