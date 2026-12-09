@@ -32,7 +32,7 @@ components:
     category: display
     schema: src/components/display/ConfigList.schema.ts
     zodExport: ConfigListPropsSchema
-    i18nKeys: ["ConfigList.paging.more", "ConfigList.paging.loading", "ConfigList.truncated", "ConfigList.actions.header", "ConfigList.empty.message", "ConfigList.totals.incomplete", "ConfigList.totals.scope", "ConfigList.markdown.more", "ConfigList.markdown.cursor", "ConfigView.title", "ConfigView.loading", "ConfigView.waiting", "ConfigView.running", "ConfigView.cancelled", "ConfigView.error.invalidConfig", "ConfigView.error.invalidData", "ConfigView.error.toolFailed", "ConfigView.error.actionArgs"]
+    i18nKeys: ["ConfigList.paging.more", "ConfigList.paging.loading", "ConfigList.truncated", "ConfigList.actions.header", "ConfigList.empty.message", "ConfigList.totals.incomplete", "ConfigList.totals.scope", "ConfigList.markdown.more", "ConfigList.markdown.cursor", "ConfigView.title", "ConfigView.loading", "ConfigView.waiting", "ConfigView.running", "ConfigView.cancelled", "ConfigView.error.invalidConfig", "ConfigView.error.invalidData", "ConfigView.error.toolFailed", "ConfigView.error.actionArgs", "ConfigView.error.noBridge"]
     sizeLimit: "60KB"
     a11yLevel: WCAG-AA
   - name: ConfigDetail
