@@ -11,7 +11,12 @@
  * `fire(event, params)` delivers a notification the way the SDK does, under the SDK's own names
  * (`toolinput`, `toolinputpartial`, `toolresult`, `toolcancelled`).
  */
-export const TOOL_EVENTS = ["toolinput", "toolinputpartial", "toolresult", "toolcancelled"] as const;
+export const TOOL_EVENTS = [
+  "toolinput",
+  "toolinputpartial",
+  "toolresult",
+  "toolcancelled",
+] as const;
 export type ToolEventName = (typeof TOOL_EVENTS)[number];
 type Handler = (params: unknown) => void;
 

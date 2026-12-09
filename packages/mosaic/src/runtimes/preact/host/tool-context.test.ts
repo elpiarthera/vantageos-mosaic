@@ -51,6 +51,7 @@ describe.each(["listeners", "setters"] as const)("useToolContext, preact (%s app
     const app = fakeToolApp(mode);
     const view = mount(app);
     await view.render();
+    await act(() => app.fire("toolinput", { arguments: { first: true } }));
     await act(() =>
       app.fire("toolresult", { content: [{ type: "text", text: "boom" }], isError: true }),
     );
