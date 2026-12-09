@@ -33,6 +33,9 @@ function fakePackage(
     reactJs?: string;
     reactDts?: string;
     reactCjs?: string | null;
+    /** Declares the bare runtime barrels ./react and ./preact; each string is the body of the
+     * barrel's .js AND .d.ts. `reactBarrelCjs` adds a `require` field to ./react with that body. */
+    barrels?: { react: string; preact: string; reactBarrelCjs?: string };
   } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), "gate4-"));
@@ -48,6 +51,18 @@ function fakePackage(
       exports["./react/forms"] = { ...EXPORT("react", "forms"), require: "./dist/react/forms.cjs" };
     }
   }
+  if (opts.barrels) {
+    for (const rt of ["react", "preact"] as const) {
+      exports[`./${rt}`] = { types: `./dist/${rt}/index.d.ts`, import: `./dist/${rt}/index.js` };
+    }
+    if (opts.barrels.reactBarrelCjs !== undefined) {
+      exports["./react"] = {
+        types: "./dist/react/index.d.ts",
+        import: "./dist/react/index.js",
+        require: "./dist/react/index.cjs",
+      };
+    }
+  }
   writeFileSync(join(root, "package.json"), JSON.stringify({ name: "fake", exports }));
   for (const rt of ["react", "preact"]) {
     mkdirSync(join(root, "dist", rt), { recursive: true });
@@ -57,6 +72,16 @@ function fakePackage(
     writeFileSync(join(root, "dist", rt, "forms.d.ts"), (react && opts.reactDts) || BODY);
     if (react && typeof opts.reactCjs === "string") {
       writeFileSync(join(root, "dist", rt, "forms.cjs"), opts.reactCjs);
+    }
+  }
+  if (opts.barrels) {
+    for (const rt of ["react", "preact"] as const) {
+      const body = opts.barrels[rt];
+      writeFileSync(join(root, "dist", rt, "index.js"), body);
+      writeFileSync(join(root, "dist", rt, "index.d.ts"), body);
+    }
+    if (opts.barrels.reactBarrelCjs !== undefined) {
+      writeFileSync(join(root, "dist", "react", "index.cjs"), opts.barrels.reactBarrelCjs);
     }
   }
   if (opts.registry !== null) {
@@ -353,5 +378,49 @@ describe("Gate 4 checks the CommonJS (require) entry of each runtime subpath", (
 
   it("an entry with no require field is not asked for one (pass, exit 0)", () => {
     expect(go({}).status).toBe(0);
+  });
+});
+
+// Eta's consumer probe on #77: `./react` and `./preact` shipped as `export {};` skeletons, and Gate 4
+// excluded both keys, so a consumer importing `@vantageos/mosaic/react` got 0 exports with every
+// gate green. The bare runtime barrels go through the same check_file as a category subpath.
+const EMPTY_BARREL = `export {};${PAD}`;
+const FULL_BARREL = `export * from "./forms.js";${PAD}`;
+
+describe("Gate 4 checks the bare runtime barrels ./react and ./preact", () => {
+  it("an empty ./react barrel (`export {};`) is exit 1, naming ./react and its file", () => {
+    const r = go({ barrels: { react: EMPTY_BARREL, preact: FULL_BARREL } });
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("./react ");
+    expect(r.out).toContain("exports-zero-symbols (./dist/react/index.js)");
+    expect(r.out).not.toContain("./preact ");
+  });
+
+  it("an empty ./preact barrel (`export {};`) is exit 1, naming ./preact and its file", () => {
+    const r = go({ barrels: { react: FULL_BARREL, preact: EMPTY_BARREL } });
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("./preact ");
+    expect(r.out).toContain("exports-zero-symbols (./dist/preact/index.js)");
+  });
+
+  it("an empty CommonJS entry of ./react is exit 1, naming the .cjs", () => {
+    const r = go({
+      barrels: { react: FULL_BARREL, preact: FULL_BARREL, reactBarrelCjs: CJS("// nothing") },
+    });
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("cjs-exports-zero-symbols (./dist/react/index.cjs)");
+  });
+
+  it("positive control — populated barrels pass, and ./react is not graded as a category", () => {
+    const r = go({
+      barrels: {
+        react: FULL_BARREL,
+        preact: FULL_BARREL,
+        reactBarrelCjs: CJS("function Input() {}\nexports.Input = Input;"),
+      },
+    });
+    expect(r.out).not.toContain("./react/react");
+    expect(r.out).not.toContain("./preact/preact");
+    expect(r.status).toBe(0);
   });
 });
