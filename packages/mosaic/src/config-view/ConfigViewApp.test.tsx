@@ -2,11 +2,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { wcagViolations } from "../__tests__/axe";
 import { fakeToolApp } from "../host/tool-context.fake";
 import { DETAIL_CONFIG, DETAIL_PAYLOAD, LIST_CONFIG, LIST_PAYLOAD } from "../view-config/fixtures";
-import { type AppLike, ConfigViewApp, startConfigView } from "./ConfigViewApp";
+import { type AppLike, ConfigViewApp, applyTheme, startConfigView } from "./ConfigViewApp";
 
 afterEach(cleanup);
 
@@ -435,6 +435,83 @@ describe("theme and design (operator: the view looked plain)", () => {
   });
   it("a narrow viewport keeps the table readable (horizontal scroll inside the frame, never the page)", () => {
     expect(css).toMatch(/\.mosaic-table-frame\s*\{[^}]*overflow-x:\s*auto/);
+  });
+});
+
+// The assertions above read config-view.css as TEXT: they hold whatever the components render.
+// These read the RENDER: the view's real stylesheet is loaded into the document and the rendered
+// elements are measured through getComputedStyle, so a dropped wrapper, a changed selector or a
+// changed declaration turns them red. The single file inlines this same stylesheet at build time
+// (main.tsx imports it, vite inlines it); the @import of the tokens is not resolved in jsdom and
+// is not needed for these layout declarations.
+describe("design, read on the rendered view (config-view.css loaded in the document)", () => {
+  let sheet: HTMLStyleElement | undefined;
+  // Earlier blocks run startConfigView, which applies a theme: every test here starts with none.
+  beforeEach(() => {
+    delete document.documentElement.dataset.theme;
+  });
+  afterEach(() => {
+    sheet?.remove();
+    sheet = undefined;
+    delete document.documentElement.dataset.theme;
+  });
+  const loadViewStylesheet = () => {
+    sheet = document.createElement("style");
+    sheet.setAttribute("data-test-config-view-css", "");
+    sheet.textContent = readFileSync(join(import.meta.dirname, "config-view.css"), "utf8");
+    document.head.appendChild(sheet);
+    // Landing: the stylesheet is in the document and parsed into rules, or nothing below proves anything.
+    expect(sheet.sheet?.cssRules.length ?? 0).toBeGreaterThan(0);
+  };
+  const renderList = async () => {
+    const { app } = mockApp();
+    const view = render(<ConfigViewApp app={app} />);
+    await act(async () => app.ontoolresult(listResult));
+    const table = within(view.container).getByRole("table");
+    // Positive control: the list rendered rows, so a table is there to be framed.
+    expect(within(table).getAllByRole("row").length).toBeGreaterThan(1);
+    return table;
+  };
+
+  it("ConfigList frames its table: the rendered <table> sits inside .mosaic-table-frame, which scrolls sideways", async () => {
+    loadViewStylesheet();
+    const table = await renderList();
+    const frame = table.closest(".mosaic-table-frame");
+    expect(frame, "the rendered table has no .mosaic-table-frame ancestor").not.toBeNull();
+    expect(getComputedStyle(frame as Element).overflowX).toBe("auto");
+  });
+
+  it("the rendered table header cells resolve to position: sticky from the view stylesheet", async () => {
+    const table = await renderList();
+    const headers = within(table).getAllByRole("columnheader");
+    expect(headers.length).toBeGreaterThan(0);
+    // Control: without the stylesheet the header is not sticky, so the value below comes from it.
+    for (const th of headers) expect(getComputedStyle(th).position).not.toBe("sticky");
+    loadViewStylesheet();
+    for (const th of headers) expect(getComputedStyle(th).position).toBe("sticky");
+  });
+
+  it("applyTheme applies only the host contract's two values: an unknown value leaves data-theme as it was", () => {
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    for (const bad of ["purple", "", "DARK", undefined]) {
+      expect(() => applyTheme(bad)).not.toThrow();
+      expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
+    }
+    applyTheme("dark");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    applyTheme("purple");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    applyTheme("light");
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("a host context change to an unknown theme keeps the applied theme", async () => {
+    const { app } = mockApp();
+    render(<ConfigViewApp app={app} />);
+    await act(async () => app.onhostcontextchanged({ theme: "dark" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    await act(async () => app.onhostcontextchanged({ theme: "purple" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });
 
