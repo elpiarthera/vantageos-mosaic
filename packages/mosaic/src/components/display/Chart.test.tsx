@@ -410,6 +410,14 @@ describe("Chart — states, fullscreen, a11y", () => {
     expect(cells).toEqual(["Jan", "120", "Feb", "200", "Mar", "150"]);
   });
 
+  it("caption keeps a title holding $-replacement patterns verbatim ($&, $', $`, $$)", () => {
+    const title = "Q1 $& $' $` $$ revenue";
+    render(<Chart {...LINE} option={{ ...LINE.option, title: { text: title } }} />);
+    const caption = screen.getByRole("table").querySelector("caption")?.textContent ?? "";
+    expect(caption).toContain(title);
+    expect(caption).not.toContain("{name}");
+  });
+
   it("fullscreen button asks the host (onRequestFullscreen), localised; hidden once fullscreen", () => {
     const onRequestFullscreen = vi.fn();
     const { rerender } = render(<Chart {...LINE} onRequestFullscreen={onRequestFullscreen} />);
