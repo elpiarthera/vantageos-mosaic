@@ -36,9 +36,10 @@ import {
 import { type EChartsCoreOption, type EChartsType, init, use } from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import React, { useEffect, useRef } from "react";
-import { type MosaicLocale, t } from "../../i18n/strings.js";
+import type { MosaicLocale } from "../../i18n/strings.js";
 import { EmptyState } from "../../runtimes/react/components/display/EmptyState.js";
 import { Skeleton } from "../../runtimes/react/components/display/Skeleton.js";
+import { chartT } from "./Chart.i18n.js";
 import { chartTable, resolveChartPalette, toEChartsOption } from "./Chart.logic.js";
 import { type ChartProps, ChartPropsSchema } from "./Chart.schema.js";
 
@@ -121,20 +122,20 @@ export function Chart(raw: ChartViewProps) {
   }, [optionKey, theme]);
 
   if (!p) {
-    return <div role="alert">{t("Chart.error.invalidProps", locale)}</div>;
+    return <div role="alert">{chartT("Chart.error.invalidProps", locale)}</div>;
   }
   if (p.loading) {
     return (
-      <div aria-busy="true" aria-label={t("Chart.loading", p.locale)}>
+      <div aria-busy="true" aria-label={chartT("Chart.loading", p.locale)}>
         <Skeleton variant="rect" height={p.height} locale={p.locale} />
       </div>
     );
   }
   if (!p.option) {
-    return <EmptyState title={t("Chart.empty.message", p.locale)} locale={p.locale} />;
+    return <EmptyState title={chartT("Chart.empty.message", p.locale)} locale={p.locale} />;
   }
 
-  const name = p.ariaLabel ?? p.option.title?.text ?? t("Chart.title", p.locale);
+  const name = p.ariaLabel ?? p.option.title?.text ?? chartT("Chart.title", p.locale);
   const table = chartTable(p.option, p.locale);
   const fullscreen = p.displayMode === "fullscreen";
   return (
@@ -150,7 +151,7 @@ export function Chart(raw: ChartViewProps) {
           onClick={onRequestFullscreen}
           className="self-end rounded border border-slate-300 px-2 py-1 text-xs"
         >
-          {t("Chart.fullscreen", p.locale)}
+          {chartT("Chart.fullscreen", p.locale)}
         </button>
       ) : null}
       <div
@@ -159,7 +160,7 @@ export function Chart(raw: ChartViewProps) {
         style={{ width: "100%", height: fullscreen ? FULLSCREEN_HEIGHT : `${p.height}px` }}
       />
       <table className="sr-only">
-        <caption>{t("Chart.table.caption", p.locale).replace("{name}", name)}</caption>
+        <caption>{chartT("Chart.table.caption", p.locale).replace("{name}", name)}</caption>
         <thead>
           <tr>
             {table.headers.map((h, i) => (

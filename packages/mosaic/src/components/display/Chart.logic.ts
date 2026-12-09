@@ -1,5 +1,6 @@
 import { colors, typography } from "@vantageos/mosaic-tokens";
-import { type MosaicLocale, t } from "../../i18n/strings.js";
+import type { MosaicLocale } from "../../i18n/strings.js";
+import { chartT } from "./Chart.i18n.js";
 import type { ChartOption, ChartSeries } from "./Chart.schema.js";
 
 /**
@@ -178,7 +179,7 @@ export interface ChartTable {
 }
 
 function seriesName(s: ChartSeries, index: number, locale: MosaicLocale): string {
-  return s.name ?? t("Chart.table.series", locale).replace("{n}", String(index + 1));
+  return s.name ?? chartT("Chart.table.series", locale).replace("{n}", String(index + 1));
 }
 
 /**
@@ -190,7 +191,7 @@ export function chartTable(option: ChartOption, locale: MosaicLocale): ChartTabl
     // Pie series are never mixed with line/bar: ChartOptionSchema refuses it.
     const pies = option.series as Array<Extract<ChartSeries, { type: "pie" }>>;
     return {
-      headers: [t("Chart.table.category", locale), t("Chart.table.value", locale)],
+      headers: [chartT("Chart.table.category", locale), chartT("Chart.table.value", locale)],
       rows: pies.flatMap((s) => s.data.map((d) => [d.name, String(d.value)])),
     };
   }
@@ -218,7 +219,7 @@ export function chartTable(option: ChartOption, locale: MosaicLocale): ChartTabl
   }
   return {
     headers: [
-      category.name ?? t("Chart.table.category", locale),
+      category.name ?? chartT("Chart.table.category", locale),
       ...option.series.map((s, i) => seriesName(s, i, locale)),
     ],
     rows,
