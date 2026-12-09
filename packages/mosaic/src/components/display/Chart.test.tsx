@@ -160,6 +160,8 @@ describe("Chart schema — strict ECharts option subset", () => {
       { option: { series: [{ type: "pie", data: [1, 2] }] } },
       // cartesian series need both axes, one of them a category axis
       { option: { series: [{ type: "bar", data: [1] }] } },
+      { option: { xAxis: axes.xAxis, series: [{ type: "bar", data: [1] }] } },
+      { option: { ...axes, series: [{ type: "line", data: [Number.POSITIVE_INFINITY] }] } },
       {
         option: {
           xAxis: { type: "value" },
@@ -515,6 +517,20 @@ describe("Chart logic — tokens to ECharts colours", () => {
       ["first", "1"],
       ["named", "2"],
       ["3", "3"],
+    ]);
+  });
+
+  it("table: a category axis without data labels rows by position", () => {
+    const o = ChartPropsSchema.parse({
+      option: {
+        xAxis: { type: "category" },
+        yAxis: { type: "value" },
+        series: [{ type: "line", name: "n", data: [4, 5] }],
+      },
+    }).option;
+    expect(chartTable(o as NonNullable<typeof o>, "en").rows).toEqual([
+      ["1", "4"],
+      ["2", "5"],
     ]);
   });
 

@@ -229,6 +229,15 @@ const EN = {
   "DetailView.empty.message": "No detail to display",
   "DetailView.loading": "Loading detail",
   "DetailView.error.invalidProps": "DetailView: invalid props",
+  "Chart.title": "Chart",
+  "Chart.empty.message": "No chart data to display",
+  "Chart.loading": "Loading chart",
+  "Chart.error.invalidProps": "Chart: invalid props",
+  "Chart.fullscreen": "Open fullscreen",
+  "Chart.table.caption": "Chart data: {name}",
+  "Chart.table.category": "Category",
+  "Chart.table.value": "Value",
+  "Chart.table.series": "Series {n}",
 } as const;
 
 const FR: Record<keyof typeof EN, string> = {
@@ -448,6 +457,15 @@ const FR: Record<keyof typeof EN, string> = {
   "DetailView.empty.message": "Aucun détail à afficher",
   "DetailView.loading": "Chargement du détail",
   "DetailView.error.invalidProps": "DetailView : propriétés invalides",
+  "Chart.title": "Graphique",
+  "Chart.empty.message": "Aucune donnée de graphique à afficher",
+  "Chart.loading": "Chargement du graphique",
+  "Chart.error.invalidProps": "Graphique : propriétés invalides",
+  "Chart.fullscreen": "Ouvrir en plein écran",
+  "Chart.table.caption": "Données du graphique : {name}",
+  "Chart.table.category": "Catégorie",
+  "Chart.table.value": "Valeur",
+  "Chart.table.series": "Série {n}",
 };
 
 export type MosaicI18nKey = keyof typeof EN;

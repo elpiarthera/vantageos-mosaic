@@ -447,5 +447,22 @@
     "error": {
       "invalidProps": "DetailView : propriétés invalides"
     }
+  },
+  "Chart": {
+    "title": "Graphique",
+    "empty": {
+      "message": "Aucune donnée de graphique à afficher"
+    },
+    "loading": "Chargement du graphique",
+    "error": {
+      "invalidProps": "Graphique : propriétés invalides"
+    },
+    "fullscreen": "Ouvrir en plein écran",
+    "table": {
+      "caption": "Données du graphique : {name}",
+      "category": "Catégorie",
+      "value": "Valeur",
+      "series": "Série {n}"
+    }
   }
 }

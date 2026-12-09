@@ -80,6 +80,13 @@ const reactToPreact: EsbuildPlugin = {
  * Drift gate walks `src/components/**` only — runtime tree is invisible to it.
  */
 
+/**
+ * ECharts (optional peer) stays external in every pass: `echarts/core`, `echarts/charts`,
+ * `echarts/components`, `echarts/renderers`. Only the chart entries import it, so the root and
+ * category entries never load it (dist/index.js size is unchanged by Chart).
+ */
+const ECHARTS_EXTERNAL = /^echarts($|\/)/;
+
 const REACT_EXTERNAL = [
   "react",
   "react-dom",
@@ -90,6 +97,7 @@ const REACT_EXTERNAL = [
   "@hookform/resolvers/zod",
   "@mcp-ui/client",
   "rxjs",
+  ECHARTS_EXTERNAL,
 ];
 
 const PREACT_EXTERNAL = [
@@ -104,6 +112,7 @@ const PREACT_EXTERNAL = [
   "@hookform/resolvers/zod",
   "@mcp-ui/client",
   "rxjs",
+  ECHARTS_EXTERNAL,
 ];
 
 const VIRTUAL_BUNDLED = [/^@tanstack\/(react-virtual|virtual-core)($|\/)/];
@@ -138,6 +147,9 @@ const REACT_CLIENT_ENTRIES = {
   "react/media": "src/runtimes/react/components/media/index.ts",
   "react/forms": "src/runtimes/react/components/forms/index.ts",
   "react/host": "src/runtimes/react/host/index.ts",
+  // Chart (Apache ECharts) on its own subpath, outside the root and category entries
+  chart: "src/runtimes/react/chart/index.ts",
+  "react/chart": "src/runtimes/react/chart/index.ts",
 };
 
 /**
@@ -222,6 +234,7 @@ const preactPass: Options = {
     "preact/media": "src/runtimes/preact/components/media/index.ts",
     "preact/forms": "src/runtimes/preact/components/forms/index.ts",
     "preact/host": "src/runtimes/preact/host/index.ts",
+    "preact/chart": "src/runtimes/preact/chart/index.ts",
   },
   format: ["esm"],
   dts: true,
