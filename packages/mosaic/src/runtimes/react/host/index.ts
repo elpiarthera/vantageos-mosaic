@@ -1,7 +1,7 @@
 /**
  * @vantageos/mosaic/react/host — React hooks over the framework-agnostic host-context core.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
   type HostAppLike,
   type ModelContextParams,
@@ -20,6 +20,13 @@ import {
   subscribeHostContext,
   updateModelContext,
 } from "../../../host/host-context.js";
+import {
+  ABSENT_TOOL_CONTEXT_STORE,
+  type ToolContextAppLike,
+  type ToolContextSnapshot,
+  type ToolResultLike,
+  getToolContextStore,
+} from "../../../host/tool-context.js";
 
 export * from "../../../host/host-context.js";
 
@@ -119,4 +126,22 @@ export function useOpenLink(app: HostAppLike | null | undefined) {
     },
     [app],
   );
+}
+
+/**
+ * Where the tool call this view renders stands: `pending` (arguments streaming or the tool
+ * running; `partialInput` / `input` as they arrive), `ready` (`result`), `error` (an `isError`
+ * result) or `cancelled`. Reads the app's one store (`getToolContextStore`): call that at app
+ * creation, before `connect()`, so nothing sent before the first render is missed.
+ */
+export function useToolContext<
+  TInput extends Record<string, unknown> = Record<string, unknown>,
+  TResult extends ToolResultLike = ToolResultLike,
+>(app: ToolContextAppLike | null | undefined): ToolContextSnapshot<TInput, TResult> {
+  const store = app ? getToolContextStore(app) : ABSENT_TOOL_CONTEXT_STORE;
+  return useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getSnapshot,
+  ) as ToolContextSnapshot<TInput, TResult>;
 }

@@ -20,6 +20,13 @@ import {
   subscribeHostContext,
   updateModelContext,
 } from "../../../host/host-context.js";
+import {
+  ABSENT_TOOL_CONTEXT_STORE,
+  type ToolContextAppLike,
+  type ToolContextSnapshot,
+  type ToolResultLike,
+  getToolContextStore,
+} from "../../../host/tool-context.js";
 
 export * from "../../../host/host-context.js";
 
@@ -119,4 +126,33 @@ export function useOpenLink(app: HostAppLike | null | undefined) {
     },
     [app],
   );
+}
+
+/**
+ * Where the tool call this view renders stands: `pending` (arguments streaming or the tool
+ * running; `partialInput` / `input` as they arrive), `ready` (`result`), `error` (an `isError`
+ * result) or `cancelled`. Reads the app's one store (`getToolContextStore`): call that at app
+ * creation, before `connect()`, so nothing sent before the first render is missed.
+ *
+ * preact/hooks has no `useSyncExternalStore`: the snapshot is read during render, the effect
+ * subscribes and re-checks once, so a change between render and subscription is not lost.
+ */
+export function useToolContext<
+  TInput extends Record<string, unknown> = Record<string, unknown>,
+  TResult extends ToolResultLike = ToolResultLike,
+>(app: ToolContextAppLike | null | undefined): ToolContextSnapshot<TInput, TResult> {
+  const store = app ? getToolContextStore(app) : ABSENT_TOOL_CONTEXT_STORE;
+  const [seen, setSeen] = useState(() => ({ store, snap: store.getSnapshot() }));
+  useEffect(() => {
+    const sync = () =>
+      setSeen((prev) => {
+        const snap = store.getSnapshot();
+        return prev.store === store && prev.snap === snap ? prev : { store, snap };
+      });
+    const unsubscribe = store.subscribe(sync);
+    sync();
+    return unsubscribe;
+  }, [store]);
+  const snap = seen.store === store ? seen.snap : store.getSnapshot();
+  return snap as ToolContextSnapshot<TInput, TResult>;
 }
