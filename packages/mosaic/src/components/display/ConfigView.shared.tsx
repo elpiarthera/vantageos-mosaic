@@ -2,13 +2,13 @@
 
 import React, { useState } from "react";
 import { type MosaicLocale, t } from "../../i18n/strings.js";
+import { useCallTool } from "../../runtimes/react/host/use-call-tool.js";
 import {
   type ConfigToolResult,
   type ConfigViewBridge,
   type ViewConfigRowAction,
   pick,
   resolveActionArgs,
-  toolErrorText,
 } from "../../view-config/view-config.js";
 
 /** A visible refusal: what is wrong, by name. Never replaced by a default view. */
@@ -35,18 +35,19 @@ export function Refusal({
   );
 }
 
-/** Stand-in when no bridge is wired: the call fails visibly instead of doing nothing. */
-const NO_BRIDGE: ConfigViewBridge = {
-  callServerTool: () => Promise.reject(new Error("no host bridge")),
-};
-
 /**
- * Tool calls through the bridge, with the error state of the view. A failure (thrown, or an
- * `isError` result) becomes a visible message; arguments that cannot be resolved are never sent.
+ * Tool calls through the bridge, with the error state of the view. Built on `useCallTool` (the one
+ * implementation of call / pending / failure, including the visible no-bridge failure): a failure
+ * (thrown, or an `isError` result) becomes a visible message; arguments that cannot be resolved are
+ * never sent.
  */
 export function useToolRunner(bridge: ConfigViewBridge | undefined, locale: MosaicLocale) {
-  const [error, setError] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
+  const tool = useCallTool(bridge, { locale });
+  // A message the view set itself (`setError`, unresolved action arguments) wins over the tool's
+  // error until the next call; `null` defers to the tool.
+  const [own, setOwn] = useState<{ message: string | undefined } | null>(null);
+  const error = own ? own.message : tool.error?.message;
+  const setError = (message: string | undefined) => setOwn({ message });
 
   /**
    * `quiet`: a failure is returned as `undefined` without writing the raw tool error to the view,
@@ -57,24 +58,9 @@ export function useToolRunner(bridge: ConfigViewBridge | undefined, locale: Mosa
     args: Record<string, unknown>,
     opts: { quiet?: boolean } = {},
   ): Promise<ConfigToolResult | undefined> {
-    setError(undefined);
-    setBusy(true);
-    let out: ConfigToolResult | undefined;
-    try {
-      const res = await (bridge ?? NO_BRIDGE).callServerTool({ name, arguments: args });
-      if (res.isError) {
-        if (!opts.quiet) {
-          setError(`${t("ConfigView.error.toolFailed", locale)}: ${toolErrorText(res)}`);
-        }
-      } else {
-        out = res;
-      }
-    } catch (e) {
-      if (!opts.quiet)
-        setError(`${t("ConfigView.error.toolFailed", locale)}: ${(e as Error).message}`);
-    }
-    setBusy(false);
-    return out;
+    setOwn(null);
+    const outcome = await tool.call(name, args, { quiet: opts.quiet === true });
+    return outcome.ok ? outcome.data : undefined;
   }
 
   async function runAction(
@@ -90,7 +76,7 @@ export function useToolRunner(bridge: ConfigViewBridge | undefined, locale: Mosa
     return result ? { result, args: r.args } : undefined;
   }
 
-  return { call, runAction, error, setError, busy, canCall: bridge !== undefined };
+  return { call, runAction, error, setError, busy: tool.isPending, canCall: bridge !== undefined };
 }
 
 export function ActionButton({

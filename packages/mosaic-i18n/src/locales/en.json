@@ -397,7 +397,8 @@
       "invalidConfig": "View configuration is invalid",
       "invalidData": "The data does not match the view configuration",
       "toolFailed": "The tool call failed",
-      "actionArgs": "Action not sent, a value is missing"
+      "actionArgs": "Action not sent, a value is missing",
+      "noBridge": "no host bridge"
     },
     "boolean": {
       "true": "Yes",

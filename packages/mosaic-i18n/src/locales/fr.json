@@ -397,7 +397,8 @@
       "invalidConfig": "La configuration de la vue est invalide",
       "invalidData": "Les données ne correspondent pas à la configuration de la vue",
       "toolFailed": "L'appel de l'outil a échoué",
-      "actionArgs": "Action non envoyée, une valeur est absente"
+      "actionArgs": "Action non envoyée, une valeur est absente",
+      "noBridge": "aucun pont vers l'hôte"
     },
     "boolean": {
       "true": "Oui",
