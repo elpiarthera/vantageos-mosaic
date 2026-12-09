@@ -29,6 +29,7 @@ describe.each(["listeners", "setters"] as const)("useToolContext, react (%s app)
   it("reports an isError result and a cancellation as their own states", () => {
     const app = fakeToolApp(mode);
     const { result } = renderHook(() => useToolContext(app));
+    act(() => app.fire("toolinput", { arguments: { first: true } }));
     act(() => app.fire("toolresult", { content: [{ type: "text", text: "boom" }], isError: true }));
     expect(result.current.status).toBe("error");
     expect(result.current.error).toEqual({ kind: "tool-error", message: "boom" });

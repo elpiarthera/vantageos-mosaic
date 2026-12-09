@@ -59,6 +59,13 @@ export interface ToolContextSnapshot<
 
 export type ToolEventName = "toolinputpartial" | "toolinput" | "toolresult" | "toolcancelled";
 
+/**
+ * A listener as the app types it. Method-declared so its parameter is compared bivariantly: the
+ * ext-apps `App.addEventListener<K>` hands each event its own params type, the store takes
+ * `unknown` and narrows.
+ */
+export type ToolEventListener = { bivariant(params: unknown): void }["bivariant"];
+
 /** The slice of the ext-apps `App` the store reads. */
 export interface ToolContextAppLike {
   ontoolinput?: unknown;
@@ -66,7 +73,7 @@ export interface ToolContextAppLike {
   ontoolresult?: unknown;
   ontoolcancelled?: unknown;
   /** ext-apps `App.addEventListener` (multi-listener, never replaces the `on*` handler). */
-  addEventListener?(event: ToolEventName, handler: (params: never) => void): void;
+  addEventListener?(event: ToolEventName, handler: ToolEventListener): void;
 }
 
 export interface ToolContextStore {
@@ -115,7 +122,12 @@ export function reduceToolContext(
     case "toolresult": {
       const result = (params ?? {}) as ToolResultLike;
       return result.isError === true
-        ? { ...s, status: "error", result, error: { kind: "tool-error", message: firstText(result) } }
+        ? {
+            ...s,
+            status: "error",
+            result,
+            error: { kind: "tool-error", message: firstText(result) },
+          }
         : { ...s, status: "ready", result, error: undefined };
     }
     case "toolcancelled": {
@@ -129,11 +141,16 @@ export function reduceToolContext(
   }
 }
 
-const EVENTS: readonly ToolEventName[] = ["toolinputpartial", "toolinput", "toolresult", "toolcancelled"];
+const EVENTS: readonly ToolEventName[] = [
+  "toolinputpartial",
+  "toolinput",
+  "toolresult",
+  "toolcancelled",
+];
 
 function attach(app: ToolContextAppLike, event: ToolEventName, fn: (params: unknown) => void) {
   if (typeof app.addEventListener === "function") {
-    app.addEventListener(event, fn as (params: never) => void);
+    app.addEventListener(event, fn);
     return;
   }
   const slot = `on${event}` as const;

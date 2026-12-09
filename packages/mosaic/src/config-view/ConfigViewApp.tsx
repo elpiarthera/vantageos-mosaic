@@ -185,7 +185,10 @@ export function ConfigViewApp({
   if (tool.status === "error" || tool.status === "cancelled")
     return (
       <p role="alert">
-        {t(tool.status === "error" ? "ConfigView.error.toolFailed" : "ConfigView.cancelled", locale)}
+        {t(
+          tool.status === "error" ? "ConfigView.error.toolFailed" : "ConfigView.cancelled",
+          locale,
+        )}
       </p>
     );
   // Pending: nothing heard yet ("waiting"), or arguments streaming / the tool running.

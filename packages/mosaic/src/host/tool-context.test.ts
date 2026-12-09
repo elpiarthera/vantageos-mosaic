@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createToolContextStore, getToolContextStore } from "./tool-context.js";
 import { fakeToolApp } from "./tool-context.fake.js";
+import { createToolContextStore, getToolContextStore } from "./tool-context.js";
 
 // Both shapes a view meets: the real ext-apps App (on* slot + addEventListener) and an AppLike
 // with the on* slots only. Every lifecycle assertion runs against both.
