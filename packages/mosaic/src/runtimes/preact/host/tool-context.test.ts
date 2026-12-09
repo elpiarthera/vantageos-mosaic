@@ -84,6 +84,22 @@ describe.each(["listeners", "setters"] as const)("useToolContext, preact (%s app
     expect(view.host.textContent).toBe("pending|early|-|-");
     expect(store).toBe(getToolContextStore(app));
   });
+
+  // The effect subscribes, then re-checks once (sync()): a notification fired after render
+  // but before the effect subscribed must not be lost. Removing that re-check turns this red.
+  it("a notification between render and subscription is shown once the effect subscribes", async () => {
+    const app = fakeToolApp(mode);
+    const host = document.createElement("div");
+    function View2() {
+      const tool = useToolContext<{ city: string }>(app);
+      return h("p", null, `${tool.status}|${tool.input?.city ?? "-"}`);
+    }
+    await act(() => {
+      render(h(View2, null), host);
+      app.fire("toolinput", { arguments: { city: "Lyon" } });
+    });
+    expect(host.textContent).toBe("pending|Lyon");
+  });
 });
 
 describe("useToolContext, preact: absent app", () => {
