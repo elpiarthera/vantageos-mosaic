@@ -53,6 +53,11 @@
       "import": "./dist/host.js",
       "require": "./dist/host.cjs"
     },
+    "./chart": {
+      "types": "./dist/chart.d.ts",
+      "import": "./dist/chart.js",
+      "require": "./dist/chart.cjs"
+    },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "import": "./dist/react/index.js",
@@ -98,6 +103,11 @@
       "import": "./dist/react/host.js",
       "require": "./dist/react/host.cjs"
     },
+    "./react/chart": {
+      "types": "./dist/react/chart.d.ts",
+      "import": "./dist/react/chart.js",
+      "require": "./dist/react/chart.cjs"
+    },
     "./preact": {
       "types": "./dist/preact/index.d.ts",
       "import": "./dist/preact/index.js"
@@ -133,6 +143,10 @@
     "./preact/host": {
       "types": "./dist/preact/host.d.ts",
       "import": "./dist/preact/host.js"
+    },
+    "./preact/chart": {
+      "types": "./dist/preact/chart.d.ts",
+      "import": "./dist/preact/chart.js"
     },
     "./tokens": {
       "types": "./dist/tokens.d.ts",
@@ -192,6 +206,7 @@
   "peerDependencies": {
     "@hookform/resolvers": "^5.1.0",
     "@mcp-ui/client": "7.1.1",
+    "echarts": "^6.0.0",
     "preact": "^10.25.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -204,6 +219,9 @@
       "optional": true
     },
     "@mcp-ui/client": {
+      "optional": true
+    },
+    "echarts": {
       "optional": true
     },
     "preact": {
@@ -257,6 +275,7 @@
     "@vitejs/plugin-react": "4.3.4",
     "@vitest/coverage-v8": "3.2.2",
     "axe-core": "4.10.3",
+    "echarts": "6.1.0",
     "jsdom": "26.0.0",
     "preact": "10.27.1",
     "react": "19.1.0",

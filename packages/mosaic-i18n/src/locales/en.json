@@ -447,5 +447,22 @@
     "error": {
       "invalidProps": "DetailView: invalid props"
     }
+  },
+  "Chart": {
+    "title": "Chart",
+    "empty": {
+      "message": "No chart data to display"
+    },
+    "loading": "Loading chart",
+    "error": {
+      "invalidProps": "Chart: invalid props"
+    },
+    "fullscreen": "Open fullscreen",
+    "table": {
+      "caption": "Chart data: {name}",
+      "category": "Category",
+      "value": "Value",
+      "series": "Series {n}"
+    }
   }
 }

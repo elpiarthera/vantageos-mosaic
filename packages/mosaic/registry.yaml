@@ -278,3 +278,10 @@ components:
     i18nKeys: ["TransactionPreview.title", "TransactionPreview.notice", "TransactionPreview.kind.transfer", "TransactionPreview.kind.swap", "TransactionPreview.testnet", "TransactionPreview.field.network", "TransactionPreview.field.from", "TransactionPreview.field.to", "TransactionPreview.field.amount", "TransactionPreview.field.fee", "TransactionPreview.field.sell", "TransactionPreview.field.buy", "TransactionPreview.field.minReceived", "TransactionPreview.field.route", "TransactionPreview.field.priceImpact", "TransactionPreview.field.expires", "TransactionPreview.priceImpact.high", "TransactionPreview.simulation.success", "TransactionPreview.simulation.failed", "TransactionPreview.simulation.unavailable", "TransactionPreview.warnings", "TransactionPreview.handoff", "TransactionPreview.empty.message", "TransactionPreview.loading", "TransactionPreview.error.invalidProps"]
     sizeLimit: "30KB"
     a11yLevel: WCAG-AA
+  - name: Chart
+    category: display
+    schema: src/components/display/Chart.schema.ts
+    zodExport: ChartPropsSchema
+    i18nKeys: ["Chart.title", "Chart.empty.message", "Chart.loading", "Chart.error.invalidProps", "Chart.fullscreen", "Chart.table.caption", "Chart.table.category", "Chart.table.value", "Chart.table.series"]
+    sizeLimit: "200KB"
+    a11yLevel: WCAG-AA

@@ -1,0 +1,40 @@
+{
+  "en": {
+    "Chart": {
+      "title": "Chart",
+      "empty": {
+        "message": "No chart data to display"
+      },
+      "loading": "Loading chart",
+      "error": {
+        "invalidProps": "Chart: invalid props"
+      },
+      "fullscreen": "Open fullscreen",
+      "table": {
+        "caption": "Chart data: {name}",
+        "category": "Category",
+        "value": "Value",
+        "series": "Series {n}"
+      }
+    }
+  },
+  "fr": {
+    "Chart": {
+      "title": "Graphique",
+      "empty": {
+        "message": "Aucune donnée de graphique à afficher"
+      },
+      "loading": "Chargement du graphique",
+      "error": {
+        "invalidProps": "Graphique : propriétés invalides"
+      },
+      "fullscreen": "Ouvrir en plein écran",
+      "table": {
+        "caption": "Données du graphique : {name}",
+        "category": "Catégorie",
+        "value": "Valeur",
+        "series": "Série {n}"
+      }
+    }
+  }
+}
