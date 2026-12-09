@@ -1,0 +1,57 @@
+[
+  {
+    "case": "happy-flowchart",
+    "input": {
+      "source": "flowchart TD\n  A[Order received] --> B{In stock?}\n  B -- yes --> C[Ship]\n  B -- no --> D[Back-order]",
+      "title": "Order process",
+      "locale": "en"
+    },
+    "expect": "renders a figure named 'Order process', Mermaid initialised with securityLevel strict, the source reachable as text"
+  },
+  {
+    "case": "happy-sequence-fr",
+    "input": {
+      "source": "sequenceDiagram\n  Client->>Serveur: Demande\n  Serveur-->>Client: Réponse",
+      "locale": "fr"
+    },
+    "expect": "renders a figure named 'Diagramme', the sequence source handed to Mermaid verbatim"
+  },
+  {
+    "case": "happy-editable",
+    "input": {
+      "source": "flowchart LR\n  A --> B",
+      "title": "Editable",
+      "edit": { "tool": "update_diagram", "argument": "source" },
+      "locale": "en"
+    },
+    "expect": "renders the diagram and an 'Edit source' button"
+  },
+  {
+    "case": "edge-empty",
+    "input": { "locale": "en" },
+    "expect": "renders the empty state (ChatGPT entrypoint opens with {}), Mermaid never called"
+  },
+  {
+    "case": "edge-blank-source",
+    "input": { "source": "   \n  ", "locale": "en" },
+    "expect": "a whitespace-only source renders the empty state, Mermaid never called"
+  },
+  {
+    "case": "failure-unknown-key",
+    "input": {
+      "source": "flowchart TD\n  A --> B",
+      "securityLevel": "loose",
+      "locale": "en"
+    },
+    "expect": "renders role=alert: securityLevel is not a prop, refused, never handed to Mermaid"
+  },
+  {
+    "case": "failure-edit-unknown-key",
+    "input": {
+      "source": "flowchart TD\n  A --> B",
+      "edit": { "tool": "update_diagram", "onSuccess": "javascript:alert(1)" },
+      "locale": "en"
+    },
+    "expect": "renders role=alert: the edit config is a strict object"
+  }
+]
