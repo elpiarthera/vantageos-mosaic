@@ -285,3 +285,10 @@ components:
     i18nKeys: ["Chart.title", "Chart.empty.message", "Chart.loading", "Chart.error.invalidProps", "Chart.fullscreen", "Chart.table.caption", "Chart.table.category", "Chart.table.value", "Chart.table.series"]
     sizeLimit: "45KB"
     a11yLevel: WCAG-AA
+  - name: Diagram
+    category: display
+    schema: src/components/display/Diagram.schema.ts
+    zodExport: DiagramPropsSchema
+    i18nKeys: ["Diagram.title", "Diagram.empty.message", "Diagram.loading", "Diagram.rendering", "Diagram.error.invalidProps", "Diagram.error.render", "Diagram.source.label", "Diagram.edit.open", "Diagram.edit.field", "Diagram.edit.save", "Diagram.edit.cancel", "Diagram.edit.saving"]
+    sizeLimit: "58KB"
+    a11yLevel: WCAG-AA

@@ -465,5 +465,27 @@
       "value": "Valeur",
       "series": "Série {n}"
     }
+  },
+  "Diagram": {
+    "title": "Diagramme",
+    "empty": {
+      "message": "Aucun diagramme à afficher"
+    },
+    "loading": "Chargement du diagramme",
+    "rendering": "Dessin du diagramme en cours",
+    "error": {
+      "invalidProps": "Diagramme : propriétés invalides",
+      "render": "Le diagramme n'a pas pu être dessiné"
+    },
+    "source": {
+      "label": "Source du diagramme (Mermaid)"
+    },
+    "edit": {
+      "open": "Modifier la source",
+      "field": "Source Mermaid",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "saving": "Enregistrement du diagramme"
+    }
   }
 }

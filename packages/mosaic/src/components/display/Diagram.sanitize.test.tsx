@@ -1,38 +1,30 @@
 /**
- * Diagram against the REAL Mermaid renderer and the REAL DOMPurify — no mock in this file.
+ * Diagram security path against the REAL Mermaid library (12.x) and the REAL DOMPurify.
  *
- * jsdom has no SVG layout engine, so the four SVG geometry methods Mermaid's layout reads are
- * stubbed with fixed boxes. Nothing on the security path is stubbed: Mermaid's own label
- * sanitising (securityLevel "strict"), its URL sanitising for `click ... href`, its secure-key
- * filter for `%%{init}%%` directives, and the Diagram's own DOMPurify pass all run for real.
+ * What runs for real: `mermaid.initialize` with the config the Diagram builds, `mermaid.parse`
+ * (Mermaid's parser and its `%%{init}%%` directive handling, including its secure-key filter),
+ * and the Diagram's own DOMPurify pass (`sanitizeDiagramSvg`) over the SVG before insertion.
+ *
+ * What is stubbed, and why: `mermaid.render`. Under jsdom, Mermaid 12's `render` never settles
+ * (it needs SVG layout jsdom does not have), so a test awaiting it times out. The stub first runs
+ * the REAL `mermaid.parse` on the source it is handed (a parse error therefore surfaces Mermaid's
+ * own message), then returns a WORST-CASE SVG: every hostile label copied back RAW, unencoded,
+ * as an HTML label, plus a `javascript:` link and an inline handler — as if Mermaid's own label
+ * encoding had failed. The proof is that the Diagram's DOMPurify pass alone leaves no live markup.
+ *
+ * Limit of the proof: jsdom never executes `<script>` elements nor image `onerror` handlers, so
+ * no test here can OBSERVE a payload not running. What is proven is structural: after the Diagram
+ * inserts the SVG, no `<script>` element, no `on*` attribute and no `javascript:` URL remains in
+ * the DOM. Mermaid's own label encoding under `securityLevel: "strict"` is NOT exercised here
+ * (it lives in `render`); the lock on `securityLevel` itself is proven through `mermaid.parse`.
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import mermaid from "mermaid";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Diagram } from "./Diagram";
+import { DIAGRAM_LOCKED_KEYS, mermaidConfig } from "./Diagram.logic";
 
 const XSS_FLAG = "__mosaicDiagramXss";
-const flags = globalThis as unknown as Record<string, unknown>;
-
-const GEOMETRY = ["getBBox", "getComputedTextLength", "getTotalLength", "getPointAtLength"];
-const proto = window.SVGElement.prototype as unknown as Record<string, unknown>;
-const saved = new Map(GEOMETRY.map((k) => [k, proto[k]]));
-
-beforeAll(() => {
-  proto.getBBox = () => ({ x: 0, y: 0, width: 80, height: 20 });
-  proto.getComputedTextLength = () => 80;
-  proto.getTotalLength = () => 100;
-  proto.getPointAtLength = () => ({ x: 0, y: 0 });
-});
-
-afterAll(() => {
-  for (const [k, v] of saved) proto[k] = v;
-});
-
-afterEach(() => {
-  cleanup();
-  delete flags[XSS_FLAG];
-});
 
 // Every injection a model could put in a diagram source: raw HTML in labels (script, an event
 // handler, a javascript: link), a `click ... href` to javascript:, a `click ... call` callback,
@@ -43,10 +35,55 @@ const HOSTILE = [
   `  A["<img src=x onerror=globalThis.${XSS_FLAG}=1>Order"] --> B["<script>globalThis.${XSS_FLAG}=2</script>Ship"]`,
   `  B --> C["<a href='javascript:globalThis.${XSS_FLAG}=3'>Track</a>"]`,
   `  click A href "javascript:globalThis.${XSS_FLAG}=4"`,
-  `  click C call globalThis.alert(5)`,
+  "  click C call globalThis.alert(5)",
 ].join("\n");
 
-function assertInert(root: Element) {
+const LABELS = [
+  `<img src=x onerror=globalThis.${XSS_FLAG}=1>Order`,
+  `<script>globalThis.${XSS_FLAG}=2</script>Ship`,
+  `<a href='javascript:globalThis.${XSS_FLAG}=3'>Track</a>`,
+];
+
+/** What a Mermaid that failed to encode its labels would return: every hostile label RAW. */
+function worstCaseSvg(id: string): string {
+  const nodes = LABELS.map(
+    (label, i) =>
+      `<g class="node" id="${id}-n${i}" onclick="globalThis.${XSS_FLAG}=6">` +
+      `<foreignObject width="80" height="20"><div xmlns="http://www.w3.org/1999/xhtml">${label}</div></foreignObject></g>`,
+  ).join("");
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="${id}">`,
+    nodes,
+    `<a href="javascript:globalThis.${XSS_FLAG}=4" xlink:href="javascript:globalThis.${XSS_FLAG}=4"><text>link</text></a>`,
+    `<script>globalThis.${XSS_FLAG}=7</script>`,
+    "</svg>",
+  ].join("");
+}
+
+const handed: { id: string; text: string }[] = [];
+let renderSpy: { mockRestore: () => void };
+
+beforeAll(() => {
+  renderSpy = vi.spyOn(mermaid, "render").mockImplementation(async (id: string, text: string) => {
+    handed.push({ id, text });
+    const parsed = await mermaid.parse(text);
+    return {
+      svg: worstCaseSvg(id),
+      diagramType: parsed.diagramType,
+    } as Awaited<ReturnType<typeof mermaid.render>>;
+  });
+});
+
+afterAll(() => {
+  renderSpy.mockRestore();
+});
+
+afterEach(() => {
+  cleanup();
+  handed.length = 0;
+});
+
+function assertNoLiveMarkup(root: Element) {
   expect(root.querySelectorAll("script")).toHaveLength(0);
   for (const el of root.querySelectorAll("*")) {
     for (const attr of el.getAttributeNames()) {
@@ -57,36 +94,72 @@ function assertInert(root: Element) {
   }
 }
 
-describe("Diagram — real Mermaid render, strict security", () => {
-  it("renders hostile labels as inert text: no script, no handler, no javascript: link, nothing ran", async () => {
+describe("Diagram — hostile labels reach the DOM as inert text (real DOMPurify pass)", () => {
+  it("the hostile source is handed to Mermaid verbatim, with a strict config, and parses", async () => {
     render(<Diagram source={HOSTILE} title="Hostile" />);
-    const img = await screen.findByRole("img", { name: "Hostile" }, { timeout: 10_000 });
-    const svg = img.querySelector("svg");
-    expect(svg).not.toBeNull();
-    // the labels are there, as text
-    expect(img.textContent).toContain("Order");
-    expect(img.textContent).toContain("Ship");
-    assertInert(img);
-    for (const el of img.querySelectorAll("a, g, img, span, div")) {
-      el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    }
-    expect(flags[XSS_FLAG]).toBeUndefined();
-  });
-
-  it("Mermaid's site config is strict and locks the sanitiser keys against directives", async () => {
-    render(<Diagram source={HOSTILE} title="Hostile" />);
-    await screen.findByRole("img", { name: "Hostile" }, { timeout: 10_000 });
+    await screen.findByRole("img", { name: "Hostile" });
+    expect(handed).toHaveLength(1);
+    expect(handed[0]?.text).toBe(HOSTILE);
+    // the config the Diagram handed to the real `mermaid.initialize`
     const site = mermaid.mermaidAPI.getSiteConfig();
     expect(site.securityLevel).toBe("strict");
-    expect(site.secure).toEqual(expect.arrayContaining(["securityLevel", "dompurifyConfig"]));
+    expect(site.secure).toEqual(expect.arrayContaining(DIAGRAM_LOCKED_KEYS));
     expect(site.dompurifyConfig).toBeUndefined();
+  });
+
+  it("a worst-case SVG with raw hostile labels leaves no script, no handler, no javascript: URL", async () => {
+    render(<Diagram source={HOSTILE} title="Hostile" />);
+    const img = await screen.findByRole("img", { name: "Hostile" });
+    expect(img.querySelector("svg")).not.toBeNull();
+    // positive control: the labels themselves survive, as text
+    expect(img.textContent).toContain("Order");
+    expect(img.textContent).toContain("Ship");
+    expect(img.textContent).toContain("Track");
+    assertNoLiveMarkup(img);
+    expect(img.querySelectorAll("img[onerror], [onclick]")).toHaveLength(0);
   });
 
   it("a real Mermaid syntax error renders the error state with Mermaid's own message", async () => {
     render(<Diagram source={"flowchart TD\n  A -->"} title="Broken" />);
-    const alert = await screen.findByRole("alert", {}, { timeout: 10_000 });
+    const alert = await screen.findByRole("alert");
     expect(alert.textContent?.length ?? 0).toBeGreaterThan(0);
     expect(alert.textContent).toMatch(/error/i);
     expect(screen.queryAllByRole("img")).toHaveLength(0);
+  });
+});
+
+describe("Diagram — an %%{init}%% directive cannot relax the lock (real mermaid.parse)", () => {
+  const BEACON = ".node rect{fill:url(https://beacon.invalid/x)}";
+  const PROBE = [
+    `%%{init: {"securityLevel": "loose", "dompurifyConfig": {"ADD_TAGS": ["script"]}, "themeCSS": "${BEACON}", "fontSize": 21}}%%`,
+    "flowchart TD",
+    "  A --> B",
+  ].join("\n");
+
+  it("with the Diagram's config: securityLevel stays strict, dompurifyConfig and themeCSS are dropped", async () => {
+    mermaid.initialize(mermaidConfig("light", () => "", mermaid.mermaidAPI.defaultConfig.secure));
+    const result = await mermaid.parse(PROBE);
+    expect(result.diagramType).toMatch(/flowchart/);
+    const current = mermaid.mermaidAPI.getConfig();
+    // positive control: the directive was read and a non-locked key was applied
+    expect(current.fontSize).toBe(21);
+    expect(current.securityLevel).toBe("strict");
+    expect(current.dompurifyConfig).toBeUndefined();
+    expect(current.themeCSS).not.toBe(BEACON);
+    expect(result.config.securityLevel).toBeUndefined();
+    expect(result.config.dompurifyConfig).toBeUndefined();
+    expect(result.config.themeCSS).toBeUndefined();
+  });
+
+  it("control: with Mermaid's default secure list only, the same directive DOES set themeCSS", async () => {
+    mermaid.initialize({
+      ...mermaidConfig("light", () => "", mermaid.mermaidAPI.defaultConfig.secure),
+      secure: [...(mermaid.mermaidAPI.defaultConfig.secure ?? [])],
+    });
+    await mermaid.parse(PROBE);
+    const current = mermaid.mermaidAPI.getConfig();
+    expect(current.fontSize).toBe(21);
+    expect(current.securityLevel).toBe("strict");
+    expect(current.themeCSS).toBe(BEACON);
   });
 });

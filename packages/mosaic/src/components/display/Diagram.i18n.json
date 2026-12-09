@@ -1,0 +1,50 @@
+{
+  "en": {
+    "Diagram": {
+      "title": "Diagram",
+      "empty": {
+        "message": "No diagram to display"
+      },
+      "loading": "Loading diagram",
+      "rendering": "Drawing the diagram",
+      "error": {
+        "invalidProps": "Diagram: invalid props",
+        "render": "The diagram could not be drawn"
+      },
+      "source": {
+        "label": "Diagram source (Mermaid)"
+      },
+      "edit": {
+        "open": "Edit source",
+        "field": "Mermaid source",
+        "save": "Save",
+        "cancel": "Cancel",
+        "saving": "Saving the diagram"
+      }
+    }
+  },
+  "fr": {
+    "Diagram": {
+      "title": "Diagramme",
+      "empty": {
+        "message": "Aucun diagramme à afficher"
+      },
+      "loading": "Chargement du diagramme",
+      "rendering": "Dessin du diagramme en cours",
+      "error": {
+        "invalidProps": "Diagramme : propriétés invalides",
+        "render": "Le diagramme n'a pas pu être dessiné"
+      },
+      "source": {
+        "label": "Source du diagramme (Mermaid)"
+      },
+      "edit": {
+        "open": "Modifier la source",
+        "field": "Source Mermaid",
+        "save": "Enregistrer",
+        "cancel": "Annuler",
+        "saving": "Enregistrement du diagramme"
+      }
+    }
+  }
+}
