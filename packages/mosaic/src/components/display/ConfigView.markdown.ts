@@ -53,10 +53,13 @@ function listToMarkdown(config: ListViewConfig, payload: unknown, locale: Mosaic
   const paging = pagingState(config, payload);
   if (paging.truncated) out.push(`\n${t("ConfigList.truncated", locale)}`);
   if (paging.cursor && !paging.exhausted) {
+    // Replacer functions: a string replacement would expand $&, $', $` and $$ in text we do not control.
+    const arg = mdEscape(config.paging?.cursorArg ?? "cursor");
+    const cursor = mdCode(paging.cursor);
     out.push(
       `\n${t("ConfigList.markdown.cursor", locale)
-        .replace("{arg}", mdEscape(config.paging?.cursorArg ?? "cursor"))
-        .replace("{cursor}", mdCode(paging.cursor))}`,
+        .replace("{arg}", () => arg)
+        .replace("{cursor}", () => cursor)}`,
     );
   }
   return `${out.join("\n")}\n`;
