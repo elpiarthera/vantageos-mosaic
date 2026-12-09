@@ -1,0 +1,79 @@
+[
+  {
+    "case": "happy-line",
+    "input": {
+      "option": {
+        "title": { "text": "Monthly revenue" },
+        "xAxis": { "type": "category", "data": ["Jan", "Feb", "Mar"] },
+        "yAxis": { "type": "value" },
+        "series": [{ "type": "line", "name": "Revenue", "data": [120, 200, 150] }]
+      },
+      "locale": "en"
+    },
+    "expect": "renders a figure named 'Monthly revenue', hands ECharts one line series, data table has 3 rows"
+  },
+  {
+    "case": "happy-bar-fr",
+    "input": {
+      "option": {
+        "xAxis": { "type": "category", "data": ["T1", "T2"] },
+        "yAxis": { "type": "value" },
+        "series": [
+          { "type": "bar", "name": "Ventes", "data": [10, 20] },
+          { "type": "bar", "data": [5, 7] }
+        ]
+      },
+      "locale": "fr"
+    },
+    "expect": "renders a figure named 'Graphique', two bar series, the unnamed series is 'Série 2' in the data table"
+  },
+  {
+    "case": "happy-pie",
+    "input": {
+      "option": {
+        "title": { "text": "Traffic sources" },
+        "series": [
+          {
+            "type": "pie",
+            "data": [
+              { "name": "Search", "value": 60 },
+              { "name": "Direct", "value": 40 }
+            ]
+          }
+        ]
+      },
+      "locale": "en"
+    },
+    "expect": "renders a pie series with named slices, data table lists name and value"
+  },
+  {
+    "case": "edge-empty",
+    "input": { "locale": "en" },
+    "expect": "renders the empty state (ChatGPT entrypoint opens with {}), no ECharts instance"
+  },
+  {
+    "case": "failure-unknown-key",
+    "input": {
+      "option": {
+        "xAxis": { "type": "category", "data": ["a"] },
+        "yAxis": { "type": "value" },
+        "dataZoom": [{ "type": "inside" }],
+        "series": [{ "type": "line", "data": [1] }]
+      },
+      "locale": "en"
+    },
+    "expect": "renders role=alert — dataZoom is not in the option subset, refused, never passed through"
+  },
+  {
+    "case": "failure-series-type",
+    "input": {
+      "option": {
+        "xAxis": { "type": "category", "data": ["a"] },
+        "yAxis": { "type": "value" },
+        "series": [{ "type": "scatter", "data": [1] }]
+      },
+      "locale": "en"
+    },
+    "expect": "renders role=alert — scatter is not a supported series type"
+  }
+]
