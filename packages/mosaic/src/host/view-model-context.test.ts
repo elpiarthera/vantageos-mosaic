@@ -99,4 +99,29 @@ describe("viewModelContextStore", () => {
     expect(store.getSnapshot()).toEqual({});
     await settle();
   });
+
+  // Module doc: "a refused update is forgotten, so the next change sends the composition again".
+  // Without the reset, a view that changes and changes back after a refusal leaves the host with no context.
+  it("after a refused update, changing back to the refused composition sends it again", async () => {
+    let refuse = true;
+    const updateModelContext = vi.fn(() =>
+      refuse ? Promise.reject(new Error("refused")) : Promise.resolve(),
+    );
+    const store = viewModelContextStore({ updateModelContext } as never);
+    store.set("tab", "a");
+    await store.flush();
+    refuse = false;
+    store.set("tab", "b");
+    store.set("tab", "a");
+    await store.flush();
+    expect(updateModelContext).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(updateModelContext.mock.calls[1])).toContain('"tab":"a"');
+  });
+
+  // compose(): "A contribution whose parent is not registered composes at the root, never dropped".
+  it("a contribution whose parent is not registered still composes", () => {
+    const store = viewModelContextStore({ updateModelContext: () => Promise.resolve() } as never);
+    store.setContribution("child", "gone-parent", [textBlock("orphan block")]);
+    expect(JSON.stringify(store.compose())).toContain("orphan block");
+  });
 });
