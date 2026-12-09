@@ -163,3 +163,95 @@ describe("Diagram — an %%{init}%% directive cannot relax the lock (real mermai
     expect(current.themeCSS).toBe(BEACON);
   });
 });
+
+/*
+ * The four other routes a source has into Mermaid's config. Each hostile value travels beside a
+ * harmless key (the positive control): the control applied proves the route was read, so a
+ * "blocked" reading cannot come from a route that was never parsed. Observed as above: real
+ * `mermaid.parse` under the Diagram's `mermaidConfig`, then `getConfig()` and `parse().config`.
+ * Limit: as above, jsdom cannot run Mermaid's `render`, so the drawn SVG is not observed; what is
+ * proven is that the hostile value reaches neither the live config nor the parsed config.
+ */
+describe("Diagram — the lock holds on front matter, %%{initialize}%%, themeVariables and fontFamily (real mermaid.parse)", () => {
+  /** Parses `source` under the Diagram's own config; returns the live config and the parsed one. */
+  async function parseUnderDiagramConfig(source: string) {
+    mermaid.initialize(mermaidConfig("light", () => "", mermaid.mermaidAPI.defaultConfig.secure));
+    const result = await mermaid.parse(source);
+    expect(result.diagramType).toMatch(/flowchart/);
+    return { current: mermaid.mermaidAPI.getConfig(), parsed: result.config };
+  }
+
+  it("P1 YAML front matter: themeCSS is dropped and securityLevel stays strict (DIAGRAM_LOCKED_KEYS)", async () => {
+    const beacon = "svg{background:url(https://beacon.invalid/fm)}";
+    const source = [
+      "---",
+      "config:",
+      `  themeCSS: "${beacon}"`,
+      "  securityLevel: loose",
+      "  fontSize: 23",
+      "---",
+      "flowchart TD",
+      "  A --> B",
+    ].join("\n");
+    const { current, parsed } = await parseUnderDiagramConfig(source);
+    // positive control: the front matter was read and a non-locked key was applied
+    expect(current.fontSize).toBe(23);
+    expect(current.securityLevel).toBe("strict");
+    expect(current.themeCSS).not.toBe(beacon);
+    expect(parsed.securityLevel).toBeUndefined();
+    expect(parsed.themeCSS).toBeUndefined();
+    expect(JSON.stringify(current)).not.toContain("beacon.invalid/fm");
+  });
+
+  it("P2 %%{initialize}%% (the alias of init): themeCSS is dropped and securityLevel stays strict (DIAGRAM_LOCKED_KEYS)", async () => {
+    const beacon = "svg{background:url(https://beacon.invalid/init)}";
+    const source = [
+      `%%{initialize: {"themeCSS": "${beacon}", "securityLevel": "loose", "fontSize": 24}}%%`,
+      "flowchart TD",
+      "  A --> B",
+    ].join("\n");
+    const { current, parsed } = await parseUnderDiagramConfig(source);
+    // positive control: the directive was read and a non-locked key was applied
+    expect(current.fontSize).toBe(24);
+    expect(current.securityLevel).toBe("strict");
+    expect(current.themeCSS).not.toBe(beacon);
+    expect(parsed.securityLevel).toBeUndefined();
+    expect(parsed.themeCSS).toBeUndefined();
+    expect(JSON.stringify(current)).not.toContain("beacon.invalid/init");
+  });
+
+  it("P3 themeVariables.primaryColor carrying CSS is blanked, a plain colour beside it applies", async () => {
+    // Blocked by Mermaid, not DIAGRAM_LOCKED_KEYS: sanitizeDirective blanks a themeVariables value
+    // outside /^[\d "#%(),.;A-Za-z]+$/ (mermaid 12.4.1, src/utils/sanitizeDirective.ts).
+    const hostile = "red;}svg{background:url(https://beacon.invalid/tv)}";
+    const source = [
+      `%%{init: {"themeVariables": {"primaryColor": "${hostile}", "secondaryColor": "#ff0000"}}}%%`,
+      "flowchart TD",
+      "  A --> B",
+    ].join("\n");
+    const { current, parsed } = await parseUnderDiagramConfig(source);
+    // positive control: the directive's themeVariables were read and the plain colour applied
+    expect(current.themeVariables?.secondaryColor).toBe("#ff0000");
+    expect(current.themeVariables?.primaryColor).not.toBe(hostile);
+    expect(JSON.stringify(current)).not.toContain("beacon.invalid/tv");
+    expect(JSON.stringify(parsed)).not.toContain("beacon.invalid/tv");
+  });
+
+  it("P4 fontFamily carrying CSS does not reach the config, fontSize beside it applies", async () => {
+    // Blocked by Mermaid, not DIAGRAM_LOCKED_KEYS: sanitizeDirective runs sanitizeCss on
+    // fontFamily, which turns unbalanced braces into an error comment (sanitizeDirective.ts).
+    const hostile = "x;}svg{background:url(https://beacon.invalid/ff)}";
+    const source = [
+      `%%{init: {"fontFamily": "${hostile}", "fontSize": 26}}%%`,
+      "flowchart TD",
+      "  A --> B",
+    ].join("\n");
+    const { current, parsed } = await parseUnderDiagramConfig(source);
+    // positive control: the directive was read and a non-locked key was applied
+    expect(current.fontSize).toBe(26);
+    expect(current.fontFamily).not.toBe(hostile);
+    expect(current.themeVariables?.fontFamily).not.toBe(hostile);
+    expect(JSON.stringify(current)).not.toContain("beacon.invalid/ff");
+    expect(JSON.stringify(parsed)).not.toContain("beacon.invalid/ff");
+  });
+});
