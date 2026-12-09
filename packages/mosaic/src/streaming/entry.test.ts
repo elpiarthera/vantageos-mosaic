@@ -73,13 +73,9 @@ describe("@vantageos/mosaic/streaming entry", () => {
     expect(stream$).toBeInstanceOf(Observable);
     const got: unknown[] = [];
     const sub = stream$.subscribe((v: unknown) => got.push(v));
-    win.dispatchEvent(
-      chunkFrom(parent, { type: MOSAIC_STREAM_CHUNK_TYPE, data: { a: 1 } }),
-    );
+    win.dispatchEvent(chunkFrom(parent, { type: MOSAIC_STREAM_CHUNK_TYPE, data: { a: 1 } }));
     win.dispatchEvent(chunkFrom(parent, { type: "other", data: { b: 2 } }));
-    win.dispatchEvent(
-      chunkFrom(parent, { type: MOSAIC_STREAM_CHUNK_TYPE, params: { c: 3 } }),
-    );
+    win.dispatchEvent(chunkFrom(parent, { type: MOSAIC_STREAM_CHUNK_TYPE, params: { c: 3 } }));
     sub.unsubscribe();
     expect(got).toEqual([{ a: 1 }, { c: 3 }]);
   });

@@ -18,6 +18,7 @@ const OPTS = [
   { value: "fr", label: "France" },
   { value: "es", label: "Spain" },
 ];
+const SELECT_OPTS = OPTS.map((o) => ({ ...o, disabled: false }));
 
 function MultiHarness({ locale, initial = [] }: { locale?: "en" | "fr"; initial?: string[] }) {
   const form = useMosaicForm({
@@ -38,7 +39,7 @@ function SelectHarness({ locale }: { locale?: "en" | "fr" }) {
   });
   return (
     <FormProvider form={form}>
-      <Select name="country" label="Pays" options={OPTS} searchable locale={locale} />
+      <Select name="country" label="Pays" options={SELECT_OPTS} searchable locale={locale} />
     </FormProvider>
   );
 }
