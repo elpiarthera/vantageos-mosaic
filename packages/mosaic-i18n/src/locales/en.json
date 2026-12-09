@@ -398,7 +398,9 @@
       "invalidData": "The data does not match the view configuration",
       "toolFailed": "The tool call failed",
       "actionArgs": "Action not sent, a value is missing",
-      "noBridge": "no host bridge"
+      "noBridge": "no host bridge",
+      "unknownTool": "Unknown tool",
+      "invalidToolInput": "Invalid tool arguments"
     },
     "boolean": {
       "true": "Yes",
