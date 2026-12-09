@@ -200,9 +200,9 @@
   },
   "FieldArray": {
     "aria": {
-      "list": "List of items",
-      "addItem": "Add item",
-      "removeItem": "Remove item"
+      "list": "{name} items",
+      "addItem": "Add {name} item",
+      "removeItem": "Remove {name} item {n}"
     },
     "error": {
       "invalidProps": "FieldArray: invalid props"

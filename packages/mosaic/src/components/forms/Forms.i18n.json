@@ -48,9 +48,9 @@
     },
     "FieldArray": {
       "aria": {
-        "list": "List of items",
-        "addItem": "Add item",
-        "removeItem": "Remove item"
+        "list": "{name} items",
+        "addItem": "Add {name} item",
+        "removeItem": "Remove {name} item {n}"
       },
       "error": { "invalidProps": "FieldArray: invalid props" }
     },
@@ -142,9 +142,9 @@
     },
     "FieldArray": {
       "aria": {
-        "list": "Liste d'éléments",
-        "addItem": "Ajouter un élément",
-        "removeItem": "Supprimer l'élément"
+        "list": "Éléments de {name}",
+        "addItem": "Ajouter un élément à {name}",
+        "removeItem": "Supprimer l'élément {n} de {name}"
       },
       "error": { "invalidProps": "FieldArray : propriétés invalides" }
     },
