@@ -30,6 +30,7 @@ import {
 
 export * from "../../../host/host-context.js";
 export { useCallTool } from "./use-call-tool.js";
+export { ModelContext, type ModelContextProps, useViewState } from "./view-model-context.js";
 
 /** Live host context for an ext-apps `App` (re-renders on `host-context-changed`). */
 export function useHostContext(app: HostAppLike | null | undefined): MosaicHostContext {

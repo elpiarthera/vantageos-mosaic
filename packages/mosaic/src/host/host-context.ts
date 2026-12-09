@@ -21,6 +21,7 @@ export * from "./messaging.js";
 export * from "./model-context.js";
 export * from "./tool-context.js";
 export * from "./call-tool.js";
+export * from "./view-model-context.js";
 
 export type HostDisplayMode = "inline" | "fullscreen" | "pip";
 /** Display modes a mosaic view may request. `pip` is typed out: it is never requested. */
