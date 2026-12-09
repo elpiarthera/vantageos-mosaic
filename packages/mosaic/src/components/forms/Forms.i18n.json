@@ -72,8 +72,9 @@
         "invalidProps": "MultiSelect: invalid props"
       },
       "placeholder": "Select options…",
-      "search": { "placeholder": "Search…" },
-      "empty": "No options available"
+      "search": { "placeholder": "Search…", "ariaLabel": "Search options" },
+      "empty": "No options available",
+      "selectedCount": "{n} selected"
     },
     "RadioGroup": {
       "aria": { "label": "Radio group" },
@@ -84,7 +85,7 @@
     },
     "Select": {
       "placeholder": "Select an option…",
-      "search": { "placeholder": "Search…" },
+      "search": { "placeholder": "Search…", "ariaLabel": "Search options" },
       "empty": "No options available",
       "error": {
         "required": "Select an option",
@@ -165,8 +166,9 @@
         "invalidProps": "MultiSelect : propriétés invalides"
       },
       "placeholder": "Sélectionner des options…",
-      "search": { "placeholder": "Rechercher…" },
-      "empty": "Aucune option disponible"
+      "search": { "placeholder": "Rechercher…", "ariaLabel": "Rechercher des options" },
+      "empty": "Aucune option disponible",
+      "selectedCount": "{n} sélectionné(s)"
     },
     "RadioGroup": {
       "aria": { "label": "Groupe de boutons radio" },
@@ -177,7 +179,7 @@
     },
     "Select": {
       "placeholder": "Sélectionner une option…",
-      "search": { "placeholder": "Rechercher…" },
+      "search": { "placeholder": "Rechercher…", "ariaLabel": "Rechercher des options" },
       "empty": "Aucune option disponible",
       "error": {
         "required": "Sélectionnez une option",

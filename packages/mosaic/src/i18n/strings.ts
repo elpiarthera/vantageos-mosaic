@@ -96,6 +96,8 @@ const EN = {
   "MultiSelect.placeholder": "Select options…",
   "MultiSelect.search.placeholder": "Search…",
   "MultiSelect.empty": "No options available",
+  "MultiSelect.selectedCount": "{n} selected",
+  "MultiSelect.search.ariaLabel": "Search options",
   "MultiSelect.error.invalidProps": "MultiSelect: invalid props",
   // ─── Forms — RadioGroup ───────────────────────────────────────────────────
   "RadioGroup.aria.label": "Radio group",
@@ -105,6 +107,7 @@ const EN = {
   "Select.placeholder": "Select an option…",
   "Select.search.placeholder": "Search…",
   "Select.empty": "No options available",
+  "Select.search.ariaLabel": "Search options",
   "Select.error.required": "Select an option",
   "Select.error.invalidProps": "Select: invalid props",
   "ModelContext.selection.one": "1 row selected",
@@ -317,6 +320,8 @@ const FR: Record<keyof typeof EN, string> = {
   "MultiSelect.placeholder": "Sélectionner des options…",
   "MultiSelect.search.placeholder": "Rechercher…",
   "MultiSelect.empty": "Aucune option disponible",
+  "MultiSelect.selectedCount": "{n} sélectionné(s)",
+  "MultiSelect.search.ariaLabel": "Rechercher des options",
   "MultiSelect.error.invalidProps": "MultiSelect : propriétés invalides",
   // ─── Forms — RadioGroup ───────────────────────────────────────────────────
   "RadioGroup.aria.label": "Groupe de boutons radio",
@@ -326,6 +331,7 @@ const FR: Record<keyof typeof EN, string> = {
   "Select.placeholder": "Sélectionner une option…",
   "Select.search.placeholder": "Rechercher…",
   "Select.empty": "Aucune option disponible",
+  "Select.search.ariaLabel": "Rechercher des options",
   "Select.error.required": "Sélectionnez une option",
   "Select.error.invalidProps": "Select : propriétés invalides",
   "ModelContext.selection.one": "1 ligne sélectionnée",

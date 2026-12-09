@@ -219,7 +219,7 @@ components:
     category: forms
     schema: src/components/forms/Select.schema.ts
     zodExport: SelectPropsSchema
-    i18nKeys: ["Select.placeholder", "Select.search.placeholder", "Select.empty", "Select.error.required", "Select.error.invalidProps"]
+    i18nKeys: ["Select.placeholder", "Select.search.placeholder", "Select.search.ariaLabel", "Select.empty", "Select.error.required", "Select.error.invalidProps"]
     sizeLimit: "15KB"
     a11yLevel: WCAG-AA
   - name: Textarea
@@ -233,7 +233,7 @@ components:
     category: forms
     schema: src/components/forms/MultiSelect.schema.ts
     zodExport: MultiSelectPropsSchema
-    i18nKeys: ["MultiSelect.aria.label", "MultiSelect.aria.removeChip", "MultiSelect.error.required", "MultiSelect.error.maxItems", "MultiSelect.placeholder", "MultiSelect.search.placeholder", "MultiSelect.empty", "MultiSelect.error.invalidProps"]
+    i18nKeys: ["MultiSelect.aria.label", "MultiSelect.aria.removeChip", "MultiSelect.error.required", "MultiSelect.error.maxItems", "MultiSelect.placeholder", "MultiSelect.search.placeholder", "MultiSelect.search.ariaLabel", "MultiSelect.selectedCount", "MultiSelect.empty", "MultiSelect.error.invalidProps"]
     sizeLimit: "20KB"
     a11yLevel: WCAG-AA
   - name: StatCard

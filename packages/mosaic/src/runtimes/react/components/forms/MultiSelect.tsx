@@ -9,6 +9,7 @@ import {
 } from "../../../../components/forms/MultiSelect.logic.js";
 import { MultiSelectPropsSchema } from "../../../../components/forms/MultiSelect.schema.js";
 import type { MultiSelectOption } from "../../../../components/forms/MultiSelect.schema.js";
+import { type MosaicLocale, t } from "../../../../i18n/strings.js";
 import { FormField } from "./FormField.js";
 
 export interface MultiSelectProps {
@@ -21,6 +22,8 @@ export interface MultiSelectProps {
   maxItems?: number;
   /** `chips`: every option is a visible toggle button (aria-pressed), no dropdown. */
   appearance?: "default" | "chips";
+  /** Language of the built-in strings (placeholder default, count, search label, empty text). */
+  locale?: MosaicLocale;
   className?: string;
 }
 
@@ -43,8 +46,10 @@ export function MultiSelect(props: MultiSelectProps) {
     searchable: props.searchable,
     maxItems: props.maxItems,
     appearance: props.appearance,
+    locale: props.locale,
   });
-  const { name, label, options, placeholder, disabled, searchable, maxItems, appearance } = parsed;
+  const { name, label, options, placeholder, disabled, searchable, maxItems, appearance, locale } =
+    parsed;
 
   const reactId = useId();
   const triggerId = `${reactId}-trigger`;
@@ -83,6 +88,7 @@ export function MultiSelect(props: MultiSelectProps) {
             searchable={searchable}
             maxItems={maxItems}
             placeholder={placeholder}
+            locale={locale}
             onChange={(next) => field.onChange(next)}
             onBlur={() => field.onBlur()}
             className={props.className}
@@ -159,6 +165,7 @@ interface InnerProps {
   searchable?: boolean;
   maxItems?: number;
   placeholder?: string;
+  locale: MosaicLocale;
   className?: string;
   onChange: (next: string[]) => void;
   onBlur: () => void;
@@ -278,7 +285,7 @@ function Inner(p: InnerProps) {
             {opt.label}
             <button
               type="button"
-              aria-label={`Remove ${opt.label}`}
+              aria-label={`${t("MultiSelect.aria.removeChip", p.locale)} ${opt.label}`}
               data-testid={`chip-remove-${opt.value}`}
               className="mosaic-multiselect-chip-remove"
               disabled={p.disabled}
@@ -306,14 +313,16 @@ function Inner(p: InnerProps) {
         onClick={() => !p.disabled && setOpen((o) => !o)}
         onKeyDown={handleTriggerKeyDown}
       >
-        {p.value.length === 0 ? (p.placeholder ?? "Select…") : `${p.value.length} selected`}
+        {p.value.length === 0
+          ? (p.placeholder ?? t("MultiSelect.placeholder", p.locale))
+          : t("MultiSelect.selectedCount", p.locale).replace("{n}", String(p.value.length))}
       </button>
       {open ? (
         <div className="mosaic-multiselect-panel">
           {p.searchable ? (
             <input
               type="text"
-              aria-label="Search options"
+              aria-label={t("MultiSelect.search.ariaLabel", p.locale)}
               data-testid="multiselect-search"
               className="mosaic-multiselect-search"
               value={query}
@@ -336,7 +345,7 @@ function Inner(p: InnerProps) {
             onKeyDown={handleListKeyDown}
           >
             {visibleOptions.length === 0 ? (
-              <li className="mosaic-multiselect-empty">No options</li>
+              <li className="mosaic-multiselect-empty">{t("MultiSelect.empty", p.locale)}</li>
             ) : (
               visibleOptions.map((opt, i) => (
                 // biome-ignore lint/a11y/useFocusableInteractive: focus stays on the combobox; APG combobox active-descendant pattern.

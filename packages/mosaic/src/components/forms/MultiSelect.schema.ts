@@ -21,6 +21,8 @@ export const MultiSelectPropsSchema = z.object({
   maxItems: z.number().int().positive().optional(),
   /** `chips`: every option is a visible toggle button (aria-pressed), no dropdown. */
   appearance: z.enum(["default", "chips"]).default("default"),
+  /** Language of the built-in strings (placeholder default, count, search label, empty text). */
+  locale: z.enum(["en", "fr"]).default("en"),
 });
 
 export type MultiSelectOption = z.infer<typeof MultiSelectOptionSchema>;

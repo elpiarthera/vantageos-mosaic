@@ -455,12 +455,12 @@ describe("Select (React runtime)", () => {
     expect(options[0]?.textContent).toBe("France");
   });
 
-  it("shows 'No options' when search has no results", () => {
+  it("shows the empty text (Select.empty) when search has no results", () => {
     render(<Harness defaultValues={{ country: "" }} searchable={true} />);
     fireEvent.click(screen.getByRole("combobox"));
     const searchInput = screen.getByRole("textbox", { name: /search/i });
     fireEvent.change(searchInput, { target: { value: "zzz" } });
-    expect(screen.getByText("No options")).toBeTruthy();
+    expect(screen.getByText("No options available")).toBeTruthy();
   });
 
   it("aria-controls points to the listbox id", () => {
