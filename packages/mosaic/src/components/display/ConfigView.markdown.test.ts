@@ -67,9 +67,7 @@ describe("configToMarkdown (A-1 fallback)", () => {
     });
     const md = configToMarkdown(cfg, { ...LIST_PAYLOAD, nextCursor: "a$&b$'c$$d" }, "en");
     // mdEscape escapes `&` only; mdCode wraps in a single-backtick span.
-    expect(md).toContain(
-      "More results: call the tool again with x$\\&y$'z$$w = ` a$&b$'c$$d `",
-    );
+    expect(md).toContain("More results: call the tool again with x$\\&y$'z$$w = ` a$&b$'c$$d `");
   });
 
   it("list: an empty note adds nothing to the incomplete warning", () => {
