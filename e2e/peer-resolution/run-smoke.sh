@@ -38,6 +38,10 @@ declare -A FIXTURE_PEERS=(
 )
 
 CONSUMERS=()
+# Contract keys load-asserted by the peer-free consumers (react-only, preact-only), checked against
+# the whole contract after the last run.
+PEER_FREE_ASSERTED="$TARBALL_DIR/peer-free-asserted.txt"
+: > "$PEER_FREE_ASSERTED"
 cleanup() {
   rm -rf "$TARBALL_DIR" "${CONSUMERS[@]}" 2>/dev/null || true
 }
@@ -72,11 +76,22 @@ EOF
   # Every-exports-key probe, phase 1: the react-only consumer holds exactly the README's React
   # install line (react + react-dom). Every JS key of the PACKED exports map must load with at
   # least one export, or be refused for an absent optional peer its built entry imports.
+  # Each run also holds the peer-free contract (package.json `vantageos.peerFree`): a contract key
+  # whose contract peers are all installed here must load, and its derived peers must stay inside
+  # its contract; the keys it load-asserted are appended to $PEER_FREE_ASSERTED.
   if [ "$fixture" = "react-only" ]; then
     echo "=== Gate 2 exports probe: README React consumer (react + react-dom) ==="
     cp "$ROOT/e2e/peer-resolution/exports-probe.mjs" "$CONSUMER/exports-probe.mjs"
     PROBE_MISSING="$TARBALL_DIR/probe-missing-peers.txt"
-    ( cd "$CONSUMER" && node exports-probe.mjs --missing-out "$PROBE_MISSING" )
+    ( cd "$CONSUMER" && node exports-probe.mjs --missing-out "$PROBE_MISSING" \
+        --peer-free-out "$PEER_FREE_ASSERTED" )
+  fi
+  # The README Preact consumer (preact only): same probe, so `./preact` is load-asserted where
+  # its README line says it needs nothing else.
+  if [ "$fixture" = "preact-only" ]; then
+    echo "=== Gate 2 exports probe: README Preact consumer (preact) ==="
+    cp "$ROOT/e2e/peer-resolution/exports-probe.mjs" "$CONSUMER/exports-probe.mjs"
+    ( cd "$CONSUMER" && node exports-probe.mjs --peer-free-out "$PEER_FREE_ASSERTED" )
   fi
 done
 
@@ -96,4 +111,9 @@ cp "$ROOT/e2e/peer-resolution/exports-probe.mjs" "$CONSUMER/exports-probe.mjs"
     "$MOSAIC_TGZ" "$TOKENS_TGZ" ${FIXTURE_PEERS[react-only]} "${PROBE_PEERS[@]}" )
 ( cd "$CONSUMER" && node exports-probe.mjs --expect-all-load )
 
-echo "PASS: Gate 2 peerDeps optionality smoke — all fixtures and the exports probe green"
+# Peer-free contract coverage: every `vantageos.peerFree` key was load-asserted in a consumer that
+# held only its contract peers. A contract key no consumer covers fails, by name.
+echo "=== Gate 2 peer-free contract coverage ==="
+( cd "$CONSUMER" && node exports-probe.mjs --peer-free-coverage "$PEER_FREE_ASSERTED" )
+
+echo "PASS: Gate 2 peerDeps optionality smoke — all fixtures, the exports probe and the peer-free contract green"

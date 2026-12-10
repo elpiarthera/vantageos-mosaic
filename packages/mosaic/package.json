@@ -217,6 +217,13 @@
     "prepublishOnly": "node scripts/check-boat-proof.mjs && node scripts/rewrite-workspace-deps.mjs && pnpm run build && node scripts/check-eta-gate.js",
     "postpublish": "git checkout HEAD -- package.json && echo '[postpublish] reverted package.json — workspace:* refs restored for monorepo dev'"
   },
+  "vantageos": {
+    "peerFree": {
+      ".": ["react", "react-dom"],
+      "./react": ["react", "react-dom"],
+      "./preact": ["preact"]
+    }
+  },
   "peerDependencies": {
     "@hookform/resolvers": "^5.1.0",
     "@mcp-ui/client": "7.1.1",
