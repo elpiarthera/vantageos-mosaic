@@ -26,7 +26,8 @@
 # SECOND DEVIATION (fail-closed; the canonical skill v1.0.0 has the same defects, reported
 # upstream, registry NOT edited from here):
 #   - exit codes: 0 pass, 1 coverage gap, 2 an input could not be read (package root,
-#     package.json, registry, built entries, empty category set). The canonical skill leaves the
+#     package.json, registry, built entries, an unbuilt tree with no declared built file present,
+#     empty category set). The canonical skill leaves the
 #     abort exit code unspecified and downgrades a missing registry to a WARNING.
 #   - default --package-root is the package this script lives in, not "packages/mosaic" relative
 #     to the working directory (the canonical default is cwd-relative).
@@ -44,8 +45,9 @@ Usage:
                    [--ga-mode] [--json] [--min-bytes <N>]
 
 Exit code: 0 pass; 1 a genuine coverage gap; 2 an input could not be read (fail-closed:
-unreadable package root / package.json / registry / built entry, a registry that yields no
-categories, or the two registry readers disagreeing).
+unreadable package root / package.json / registry / built entry, an unbuilt tree where none of
+the declared built files exists, a registry that yields no categories, or the two registry readers
+disagreeing). One built file missing among present ones is a coverage gap (exit 1).
 
 Skill canonical source: VantageRegistry (get_skill_content name=mosaic-cross-runtime-subpath-coverage-check)
 Mission: k57b6d1b  Parent task: k17by79cyj0010p5tphwbyhr9d88jf6n
@@ -71,6 +73,15 @@ except ImportError:
 # Exit codes: 0 = pass, 1 = a genuine coverage failure, 2 = an input the check could not read.
 # The two are distinct on purpose: an unreadable input must never look like a pass, and must not be
 # confused with a real gap. Every unreadable-input path goes through die().
+#
+# The built tree (dist) follows the same split, decided over the built files the checked entries
+# declare (import / module / require / types of every runtime subpath and runtime barrel):
+#   - NONE of them exists (no dist directory, or a dist that holds none of them): the build never
+#     ran, so there is nothing to judge coverage on. That is an unreadable input: exit 2 via die(),
+#     naming the dist path. It is never reported as N `file-not-found` gaps.
+#   - SOME exist and one or more are missing: the build ran and did not produce an entry the
+#     exports map declares. That is exactly the coverage gap this gate exists to catch: exit 1,
+#     the entry named `file-not-found` / `types-file-not-found` / `cjs-file-not-found`.
 EXIT_FAIL = 1
 EXIT_UNREADABLE = 2
 
@@ -518,6 +529,32 @@ def check_file(exports: dict, exports_key: str, package_root: Path, min_bytes: i
     return None
 
 
+BUILT_FIELDS = ("import", "module", "require", "types")
+
+
+def require_built_tree(exports: dict, checked_keys: list, package_root: Path) -> None:
+    """
+    An unbuilt tree is an unreadable input, not a coverage gap (see the exit-code contract above).
+    Collect every built file the checked entries declare; if NONE exists, die naming the dist path
+    (the deepest directory holding all of them, e.g. <package-root>/dist). If at least one exists,
+    the build ran, and each missing file is left to check_file as a per-entry gap (exit 1).
+    """
+    declared = []
+    for key in checked_keys:
+        entry = exports.get(key)
+        if not isinstance(entry, dict):
+            continue
+        for field in BUILT_FIELDS:
+            rel = entry.get(field)
+            if isinstance(rel, str) and rel:
+                declared.append((package_root / rel).resolve())
+    if not declared or any(p.exists() for p in declared):
+        return
+    dist_dir = Path(os.path.commonpath([str(p.parent) for p in declared]))
+    state = "does not exist" if not dist_dir.exists() else f"holds none of the {len(declared)} declared built files"
+    die(f"built tree not found: dist directory {dist_dir} {state} (run the build before Gate 4)")
+
+
 def run_check(
     package_root: Path,
     registry_path: Optional[Path],
@@ -529,6 +566,10 @@ def run_check(
     if not categories:
         die(f"no bare category exports found in {package_root / 'package.json'} (nothing to check would pass vacuously)")
     registry_categories = load_registry(registry_path) if registry_path is not None else None
+
+    checked_keys = [_subpath(cat, rt) for cat in categories for rt in RUNTIMES]
+    checked_keys += sorted(k for k in RUNTIME_BARREL_KEYS if k in exports)
+    require_built_tree(exports, checked_keys, package_root)
 
     missing = []
 
