@@ -95,6 +95,24 @@ describe("createPostMessageObservable — source check", () => {
     expect(got).toEqual([{ ok: 1 }]);
   });
 
+  it("with allowedOrigins, the match is exact: an origin extending, prefixing, or differing in port or scheme is ignored", () => {
+    // Security contract: an allowed `https://host.example` must not admit
+    // `https://host.example.evil.com` (a prefix or substring match would), nor a strict prefix
+    // of it (a reversed prefix match would), nor the same host on another port or scheme.
+    const { win, parent } = stubWindow();
+    const got: unknown[] = [];
+    const sub = createPostMessageObservable({
+      allowedOrigins: ["https://host.example"],
+    }).subscribe((v) => got.push(v));
+    post(win, chunk({ injected: "extends" }), parent, "https://host.example.evil.com");
+    post(win, chunk({ injected: "prefix" }), parent, "https://host.exampl");
+    post(win, chunk({ injected: "port" }), parent, "https://host.example:8443");
+    post(win, chunk({ injected: "scheme" }), parent, "http://host.example");
+    post(win, chunk({ ok: "exact" }), parent, "https://host.example");
+    sub.unsubscribe();
+    expect(got).toEqual([{ ok: "exact" }]);
+  });
+
   it("with allowedOrigins, a listed origin from a non-parent source is still ignored", () => {
     const { win, parent } = stubWindow();
     const got: unknown[] = [];
