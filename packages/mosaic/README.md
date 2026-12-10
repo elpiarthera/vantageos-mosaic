@@ -30,7 +30,7 @@ This constraint is codified locally via the `build` script (the `NODE_OPTIONS` p
 
 | Subpath | Runtime | Use case |
 |---|---|---|
-| `@vantageos/mosaic` | React 19 (back-compat) | v0.1.x consumers (Sigma VP, Theta CRM) |
+| `@vantageos/mosaic` | React 19 (back-compat) | v0.1.x consumers (Sigma VP, Theta CRM). Needs only react + react-dom |
 | `@vantageos/mosaic/<cat>` | React 19 (back-compat) | Tree-shakable category imports v0.1.x style |
 | `@vantageos/mosaic/react` | React 19 | React consumers — explicit runtime opt-in (the preferred surface since v0.2.0). Re-exports `progress`, `input`, `display`, `artifacts`, `confirmation`, `media` and the `host` hooks, and needs only react + react-dom; `forms`, `chart` and `diagram` stay on their own subpaths (they load an optional peer) |
 | `@vantageos/mosaic/react/<cat>` | React 19 | Tree-shakable category imports under explicit react/ prefix |
@@ -44,6 +44,8 @@ This constraint is codified locally via the `build` script (the `NODE_OPTIONS` p
 | `@vantageos/mosaic/react/host` · `/preact/host` | React 19 · Preact 10 | Hooks over the host-context core |
 
 `<cat>` = `progress` | `input` | `display` | `artifacts` | `confirmation` | `media`.
+
+The "needs only" promises of `@vantageos/mosaic`, `/react` and `/preact` live in the `vantageos.peerFree` field of `package.json` (`{ "<exports key>": [<the only peers it may load>] }`). Gate 2 reads that field from the packed tarball and fails if one of these entries imports any other peer, or does not load in a consumer that holds only those peers. Change a promise here and in that field together.
 
 ## Quick start
 
