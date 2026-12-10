@@ -69,7 +69,10 @@ coverage"):
   ```
 - Exit `0` = pass (all categories covered). Exit `1` = fail (CI red) with a
   diagnostic naming each missing `component × runtime` and the reason
-  (`not-in-exports-map`, `file-not-found`, `file-empty`, …).
+  (`not-in-exports-map`, `file-not-found`, `file-empty`, …). Exit `2` = an
+  input the gate could not read: among them an unbuilt tree (none of the
+  declared built files exists, the dist path is named — run the build first).
+  One built file missing among present ones stays a coverage gap (exit `1`).
 
 `--ga-mode` suppresses wildcard (`*`) export keys so only explicit subpaths are
 graded. `python3` ships on `ubuntu-latest`; **no `pip install` is added** — the
@@ -189,7 +192,11 @@ coverage ») :
     --package-root packages/mosaic --ga-mode
   ```
 - Code `0` = succès. Code `1` = échec (CI rouge) avec un diagnostic nommant
-  chaque `composant × runtime` manquant et la raison.
+  chaque `composant × runtime` manquant et la raison. Code `2` = une entrée
+  que le gate n'a pas pu lire, dont un arbre non construit (aucun des fichiers
+  construits déclarés n'existe, le chemin dist est nommé — lancer le build
+  d'abord). Un seul fichier construit manquant parmi d'autres présents reste
+  un trou de couverture (code `1`).
 
 `--ga-mode` supprime les clés d'export joker (`*`). `python3` est présent sur
 `ubuntu-latest` ; **aucun `pip install` ajouté** — le fallback sans PyYAML
