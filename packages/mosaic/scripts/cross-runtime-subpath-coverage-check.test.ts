@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -294,6 +301,7 @@ describe("the two readers must agree", () => {
 const PAD = "\n//# sourceMappingURL=forms.js.map ..............................\n";
 const go = (opts: Parameters<typeof fakePackage>[0]) =>
   run(["--package-root", fakePackage(opts), "--skip-registry-check"], tmpdir());
+const go2 = (root: string) => run(["--package-root", root, "--skip-registry-check"], tmpdir());
 
 describe("Gate 4 masks string literals: export text inside a string is not an export", () => {
   it.each([
@@ -422,5 +430,44 @@ describe("Gate 4 checks the bare runtime barrels ./react and ./preact", () => {
     expect(r.out).not.toContain("./react/react");
     expect(r.out).not.toContain("./preact/preact");
     expect(r.status).toBe(0);
+  });
+});
+
+// Eta's correction on #117: with no built dist at all (the build never ran), Gate 4 exited 1 with
+// every entry named `file-not-found`, the code of a real coverage gap. An unbuilt tree is an input
+// the gate could not read: exit 2 naming the dist path. One built file missing among present ones
+// is a per-entry finding of a build that did run: exit 1 naming the entry.
+describe("Gate 4: an unbuilt tree is unreadable (exit 2), one missing built file is a gap (exit 1)", () => {
+  it("no dist directory at all exits 2 and names the dist path", () => {
+    const root = realpathSync(fakePackage());
+    rmSync(join(root, "dist"), { recursive: true, force: true });
+    const r = go2(root);
+    expect(r.status).toBe(2);
+    expect(r.out).toContain(join(root, "dist"));
+    expect(r.out).not.toContain("file-not-found");
+  });
+
+  it("a dist directory holding none of the declared built files exits 2 and names it", () => {
+    const root = realpathSync(fakePackage());
+    rmSync(join(root, "dist"), { recursive: true, force: true });
+    mkdirSync(join(root, "dist", "react"), { recursive: true });
+    const r = go2(root);
+    expect(r.status).toBe(2);
+    expect(r.out).toContain(join(root, "dist"));
+  });
+
+  it("one built file missing among present ones is exit 1, naming that entry only", () => {
+    const root = realpathSync(fakePackage());
+    rmSync(join(root, "dist", "preact", "forms.js"));
+    const r = go2(root);
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/\.\/preact\/forms\s+— file-not-found/);
+    expect(r.out).not.toMatch(/\.\/react\/forms\s+—/);
+  });
+
+  it("positive control — an intact fixture passes with exit 0", () => {
+    const r = go2(realpathSync(fakePackage()));
+    expect(r.status).toBe(0);
+    expect(r.out).toContain("PASS");
   });
 });
