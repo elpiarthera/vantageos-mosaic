@@ -9,10 +9,6 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Security
-
-- `dompurify` is 3.5.2 (was 3.4.17, named by two advisories on the `SAFE_FOR_TEMPLATES` option). Mosaic does not use that option, so its sanitised output was not affected; the exact version it pins put the alert in every install. / `dompurify` passe en 3.5.2 (3.4.17 est visé par deux avis de sécurité sur l'option `SAFE_FOR_TEMPLATES`). Mosaic n'utilise pas cette option : son contenu assaini n'était pas touché, mais la version exacte qu'il impose faisait remonter l'alerte dans chaque installation.
-
 ### Added
 
 - `Diagram` (category `display`): process diagrams drawn by Mermaid from their source text, on their own subpaths `@vantageos/mosaic/react/diagram`, `@vantageos/mosaic/preact/diagram` (and the bare `@vantageos/mosaic/diagram`, React); `mermaid@^12` is an optional peer, so the root entry and the category entries never load it. Mermaid always runs with `securityLevel: "strict"` (labels are text, `click ... href` URLs are sanitised, no `click ... call` callback is bound), a `%%{init}%%` directive in the source cannot change `securityLevel`, `dompurifyConfig` or `themeCSS`, and the returned SVG goes through a second DOMPurify pass before it is inserted. Props are a strict Zod object — `source` (at most 20,000 characters), `title`, `ariaLabel`, `edit` (`{ tool, argument = "source" }`), `theme`, `loading`, `locale` — and an unknown key (a Mermaid config, a `securityLevel`) renders the error state. Colours follow the host theme through `@vantageos/mosaic-tokens` (Mermaid `base` theme variables, light from the token values, dark from the tokens.css custom properties) and the diagram re-renders on a source or theme change. A Mermaid parse error renders the error state with the parser's message. The source stays reachable without the SVG, in a labelled disclosure. With `edit` and the ext-apps `App` passed as `app`, the user edits the source and the view sends it to `edit.tool` through `useCallTool`, with pending and error states; on success the diagram re-renders from the source the tool returned in `structuredContent[edit.argument]`, or from the submitted source when the tool returns none. `diagramToMarkdown` is the text fallback: the title as a heading and the source in a ```mermaid fenced block. New i18n keys `Diagram.*` (EN + FR), shipped with the subpath like Chart's. / `Diagram` (catégorie `display`) : diagrammes de processus dessinés par Mermaid à partir de leur source, sur leurs propres sous-chemins, Mermaid en pair optionnel, toujours en `securityLevel: "strict"`, avec édition de la source renvoyée au serveur par `useCallTool` et repli markdown en bloc ```mermaid.
@@ -53,6 +49,12 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Tests
 
 - `createPostMessageObservable({ allowedOrigins })` (`@vantageos/mosaic/streaming`): the exact-origin contract is now pinned by a test. With `allowedOrigins: ["https://host.example"]`, a chunk from `window.parent` whose origin extends the listed one (`https://host.example.evil.com`), is a strict prefix of it (`https://host.exampl`), or differs in port (`https://host.example:8443`) or scheme (`http://host.example`) is ignored, and `https://host.example` itself is emitted. A comparison loosened to a prefix or substring match now fails the suite; the source is unchanged. / `createPostMessageObservable({ allowedOrigins })` (`@vantageos/mosaic/streaming`) : le contrat de correspondance exacte de l'origine est désormais verrouillé par un test. Avec `allowedOrigins: ["https://host.example"]`, un fragment venant de `window.parent` dont l'origine prolonge celle listée (`https://host.example.evil.com`), en est un préfixe strict (`https://host.exampl`), ou diffère par le port (`https://host.example:8443`) ou le schéma (`http://host.example`) est ignoré, et `https://host.example` lui-même est émis. Une comparaison relâchée en correspondance par préfixe ou sous-chaîne fait désormais échouer la suite ; le code source est inchangé.
+
+## [0.13.1] — 2026-12-24
+
+### Security
+
+- `dompurify` is 3.5.2 (was 3.4.17, named by two advisories on the `SAFE_FOR_TEMPLATES` option). Mosaic does not use that option, so its sanitised output was not affected; the exact version it pins put the alert in every install. / `dompurify` passe en 3.5.2 (3.4.17 est visé par deux avis de sécurité sur l'option `SAFE_FOR_TEMPLATES`). Mosaic n'utilise pas cette option : son contenu assaini n'était pas touché, mais la version exacte qu'il impose faisait remonter l'alerte dans chaque installation.
 
 ## [0.13.0] — 2026-11-24
 
