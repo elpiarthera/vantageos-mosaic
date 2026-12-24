@@ -9,6 +9,12 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.13.1] — 2026-12-24
+
+### Security
+
+- `dompurify` is 3.5.2 (was 3.4.17, named by two advisories on the `SAFE_FOR_TEMPLATES` option). Mosaic does not use that option, so its sanitised output was not affected; the exact version it pins put the alert in every install. Nothing else changes from 0.13.0. / `dompurify` passe en 3.5.2 (3.4.17 est visé par deux avis de sécurité sur l'option `SAFE_FOR_TEMPLATES`). Mosaic n'utilise pas cette option : son contenu assaini n'était pas touché, mais la version exacte qu'il impose faisait remonter l'alerte dans chaque installation. Rien d'autre ne change depuis la 0.13.0.
+
 ## [0.13.0] — 2026-11-24
 
 ### Fixed

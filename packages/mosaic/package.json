@@ -1,6 +1,6 @@
 {
   "name": "@vantageos/mosaic",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "license": "FSL-1.1-Apache-2.0",
   "description": "Fleet-wide MCP UI design system — 7-category taxonomy, Zod-validated, registry-gated, streaming-ready, cross-runtime (React 19 + Preact 10).",
   "type": "module",
@@ -228,7 +228,7 @@
     "@lit-labs/react": "1.0.6",
     "@mcp-ui/server": "6.1.0",
     "@vantageos/mosaic-tokens": "workspace:*",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.2",
     "marked": "15.0.7",
     "zod": "4.6.7"
   },
