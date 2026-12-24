@@ -272,7 +272,7 @@
     "@lit-labs/react": "1.0.6",
     "@mcp-ui/server": "6.1.0",
     "@vantageos/mosaic-tokens": "workspace:*",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.2",
     "marked": "15.0.7",
     "zod": "4.6.7"
   },
