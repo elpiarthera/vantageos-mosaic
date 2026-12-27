@@ -48,11 +48,11 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "lint": "biome check --error-on-warnings src",
-    "test": "echo 'no tests yet' && exit 0",
+    "test": "vitest run",
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "i18next": "^25.0.0",
+    "i18next": "^25.0.0 || ^26.0.0",
     "react-i18next": "15.5.2"
   },
   "peerDependenciesMeta": {
@@ -65,9 +65,10 @@
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
-    "i18next": "25.0.0",
+    "i18next": "26.7.2",
     "react-i18next": "15.5.2",
     "tsup": "8.4.0",
-    "typescript": "5.8.3"
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
   }
 }
