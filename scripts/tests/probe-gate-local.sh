@@ -307,6 +307,50 @@ $HDR
       - name: the-publish
         run: npm publish
 YML
+# The publish forms a runner, a wrapper or a global option hides from a plain
+# `<manager> publish` / `git push` match. One case each, so one form lost is one FAIL.
+publish_form() { # form command
+  add_case publishing-job "$1" 'job `j` publishes to the remote' <<YML
+$HDR
+      - name: target
+        run: exit 3
+      - name: the-publish
+        run: |
+          $2
+YML
+  landed "$TMP/rule-publishing-job-$1.yml" "$2" "publish form $1"
+}
+publish_form npx-changeset 'npx changeset publish'
+publish_form npx-scoped-version 'npx --yes @changesets/cli@2 publish'
+publish_form pnpm-dlx 'pnpm dlx lerna publish from-package'
+publish_form yarn-dlx 'yarn dlx lerna publish'
+publish_form bunx 'bunx changeset publish'
+publish_form changeset-direct 'changeset publish'
+publish_form binary-path './node_modules/.bin/changeset publish'
+publish_form semantic-release 'npx semantic-release'
+publish_form semantic-release-version 'npx -p semantic-release@24 semantic-release --branches main'
+publish_form npm-unpublish 'npm unpublish @scope/pkg@1.0.0'
+publish_form npm-dist-tag 'npm dist-tag add @scope/pkg@1.0.0 latest'
+publish_form npm-deprecate 'npm --registry https://r.test deprecate @scope/pkg "old"'
+publish_form git-dash-C 'git -C . push origin HEAD'
+publish_form git-dash-c 'git -c user.name=bot -c user.email=b@x.test push origin HEAD'
+publish_form git-long-options 'git --no-pager --git-dir .git --work-tree=. push'
+publish_form git-subtree 'git subtree push --prefix docs origin gh-pages'
+publish_form gh-options 'gh -R o/r release --repo o/r create v1'
+publish_form gh-upload 'gh release upload v1 dist.tgz'
+publish_form quoted-shell 'bash -c "git -C . push origin HEAD"'
+publish_form substitution 'echo "$(npx changeset publish)"'
+publish_form env-prefix 'NPM_CONFIG_PROVENANCE=true npx changeset publish'
+publish_form after-chain 'pnpm build && npx changeset publish'
+add_case publishing-job continued-line 'job `j` publishes to the remote' <<YML
+$HDR
+      - name: target
+        run: exit 3
+      - name: the-publish
+        run: |
+          npx changeset \\
+            publish
+YML
 add_case needs-browser playwright 'drives headless Chromium' <<YML
 $HDR
       - name: target
@@ -359,6 +403,35 @@ for c in "${RULE_CASES[@]}"; do
     && pass "($rule/$(basename "$f" .yml)) skipped with reason '$needle'" \
     || fail "($rule/$(basename "$f" .yml)) NOT skipped with reason '$needle': $(head -c 500 "$TMP/ch.out")"
 done
+
+# 1b. The words of a publish in a command that publishes nothing: the job still runs.
+#     A skipped job is a gate nobody ran, so a match that is too wide has a cost too.
+run_form() { # form command
+  local f="$TMP/run-$1.yml" out="$TMP/run-$1.out"
+  cat >"$f" <<YML
+$HDR
+      - name: target
+        run: |
+          $2
+YML
+  landed "$f" "$2" "run form $1" || return 0
+  node "$RUNNER" --list --workflow "$f" "${HEAD_ARGS[@]}" >"$out" 2>&1
+  if grep -qE '^--- WOULD RUN +[^ ]+#[0-9]+ target$' "$out"; then
+    pass "(runs/$1) '$2' is not a publish"
+  else
+    fail "(runs/$1) '$2' was skipped: $(head -c 400 "$out")"
+  fi
+}
+run_form stash-push 'git stash push -m wip'
+run_form grep-push 'git -C . log --grep push'
+run_form echo-text 'echo "npm publish runs on a tag"'
+run_form comment 'node a.mjs # then npm publish'
+run_form file-name 'node scripts/publish-check.mjs'
+run_form script-name 'pnpm run publish:check'
+run_form gh-read 'gh release view v1'
+run_form directory-name 'mkdir -p publish && cp -r dist publish'
+run_form commit-message 'git commit -m "publish the docs"'
+run_form dist-tag-read 'npm dist-tag ls @scope/pkg'
 
 # 2. Mutation per rule: disable ONLY that rule's predicate in a copy of the runner (the
 #    copy lives in scripts/ so REPO_ROOT and the `yaml` import resolve), assert the
