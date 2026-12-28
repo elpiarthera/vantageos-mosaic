@@ -86,13 +86,27 @@ export function resolveDiagramThemeVariables(
 }
 
 /**
- * Config keys a `%%{init}%%` directive in the source can never change, added to Mermaid's own list
- * (`mermaid.mermaidAPI.defaultConfig.secure`, passed in at call time, never retyped here).
- * `dompurifyConfig` would let a source relax Mermaid's label sanitiser; `themeCSS` would let it
- * inject CSS (`url(...)` beacons). `secure` and `securityLevel` are already Mermaid defaults and
- * are listed again so the lock holds even if a Mermaid release drops them.
+ * Config keys the source can never change, by directive (`%%{init}%%`) or by front matter, at any
+ * depth. They are added to Mermaid's own list (`mermaid.mermaidAPI.defaultConfig.secure`, passed in
+ * at call time, never retyped here).
+ * - `dompurifyConfig` would let a source relax Mermaid's label sanitiser.
+ * - `themeCSS`, `themeVariables`, `fontFamily` and `altFontFamily` end up in the diagram's
+ *   stylesheet, where a value can carry a `url(...)` beacon. They are locked rather than checked
+ *   value by value: Mermaid's own check lets some of these values through, and the Diagram sets its
+ *   colours and font from the mosaic tokens, so no source needs to. `mermaidConfig` still sets them:
+ *   the lock applies to the source, never to the config given to `mermaid.initialize`.
+ * - `secure` and `securityLevel` are already Mermaid defaults and are listed again so the lock holds
+ *   even if a Mermaid release drops them.
  */
-export const DIAGRAM_LOCKED_KEYS = ["secure", "securityLevel", "dompurifyConfig", "themeCSS"];
+export const DIAGRAM_LOCKED_KEYS = [
+  "secure",
+  "securityLevel",
+  "dompurifyConfig",
+  "themeCSS",
+  "themeVariables",
+  "fontFamily",
+  "altFontFamily",
+];
 
 export type DiagramMermaidConfig = MermaidConfig & {
   startOnLoad: false;
