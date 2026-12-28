@@ -233,3 +233,16 @@ describe("TransactionPreview — sparse previews", () => {
     expect(() => validateTransactionPreviewProps({ kind: "sign" })).toThrow();
   });
 });
+
+describe("TransactionPreview markdown of a quote with no route and no price impact", () => {
+  it("leaves both lines out", () => {
+    const full = transactionPreviewToMarkdown(swap, "en");
+    expect(full).toContain("Route");
+    expect(full).toContain("1.35%");
+    const { sell, buy } = swap.quote;
+    const md = transactionPreviewToMarkdown({ ...swap, quote: { sell, buy } }, "en");
+    expect(md).toContain("99.2 FUSE");
+    expect(md).not.toContain("Route");
+    expect(md).not.toContain("%");
+  });
+});

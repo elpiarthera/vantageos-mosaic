@@ -282,3 +282,48 @@ describe("TokenDisplayOnceModal metadata list — no expiry", () => {
     expect(screen.queryAllByText(/^Expires/)).toHaveLength(0);
   });
 });
+
+describe("TokenDisplayOnceModal: what does not dismiss it", () => {
+  const open = () => {
+    const onClose = vi.fn();
+    const view = render(
+      <TokenDisplayOnceModal
+        title="New token"
+        token="demo-value"
+        warningMessage="Shown once."
+        copyLabel="Copy"
+        closeLabel="Close"
+        locale="en"
+        onClose={onClose}
+      />,
+    );
+    return { onClose, view, dialog: screen.getByRole("dialog") as HTMLDialogElement };
+  };
+
+  it("a key other than Escape", () => {
+    const { onClose, dialog } = open();
+    fireEvent.keyDown(dialog, { key: "Enter" });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("a click on a node a browser extension added inside the dialog", () => {
+    const { onClose, dialog } = open();
+    const injected = dialog.appendChild(document.createElement("span"));
+    fireEvent.click(injected);
+    expect(onClose).not.toHaveBeenCalled();
+    injected.remove();
+    fireEvent.click(dialog);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not closed a second time on unmount when it is already closed", () => {
+    const { view, dialog } = open();
+    dialog.removeAttribute("open");
+    const close = vi.spyOn(HTMLDialogElement.prototype, "close").mockClear();
+    view.unmount();
+    expect(close).not.toHaveBeenCalled();
+    close.mockRestore();
+  });
+});

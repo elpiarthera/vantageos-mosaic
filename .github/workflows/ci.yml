@@ -77,30 +77,13 @@ jobs:
       - name: registry-drift
         run: node packages/mosaic/scripts/mosaic-registry-drift-check.mjs
 
-      # Step 8: storybook test-runner (a11y + play-fn smoke per story)
-      # The @storybook/test-runner binary is `test-storybook` (not
-      # `storybook-test-runner`), and it drives a headless Chromium (installed
-      # by the playwright-install-chromium step above) against a RUNNING
-      # Storybook at http://127.0.0.1:6006. The runner does not serve Storybook
-      # itself, so we build the static Storybook, serve it in the background,
-      # wait for it to answer, then run the suite against it.
+      # Step 8: every story rendered, and its play function run, in headless Chromium (installed by
+      # the playwright-install-chromium step above). @storybook/addon-vitest turns each story into a
+      # Vitest test and serves it itself; the static build stays, it is what gets published.
       - name: build-storybook
         run: pnpm --filter @vantageos/mosaic run build-storybook
       - name: storybook-test
-        run: |
-          npx --yes http-server@14 packages/mosaic/storybook-static -p 6006 --silent &
-          SB_PID=$!
-          for i in $(seq 1 30); do
-            if curl -sf -o /dev/null http://127.0.0.1:6006/index.html; then
-              echo "storybook up after ${i}s"
-              break
-            fi
-            sleep 1
-          done
-          pnpm --filter @vantageos/mosaic exec test-storybook --url http://127.0.0.1:6006
-          STATUS=$?
-          kill "$SB_PID" 2>/dev/null || true
-          exit $STATUS
+        run: pnpm --filter @vantageos/mosaic run test:storybook
 
   build-parity-cross-runtime:
     name: Gate 1 — Cross-runtime build parity

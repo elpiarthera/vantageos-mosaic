@@ -3,8 +3,8 @@
   "compilerOptions": {
     "outDir": "dist",
     "noEmit": true,
-    "types": ["vitest/globals"]
+    "types": ["node", "vitest/globals"]
   },
-  "include": ["src/**/*", "vitest.config.ts", "tsup.config.ts", ".storybook/**/*"],
+  "include": ["src/**/*", "vitest.config.ts", "vitest.storybook.config.ts", "tsup.config.ts", ".storybook/**/*"],
   "exclude": ["dist", "node_modules", "tests/a11y/**"]
 }
