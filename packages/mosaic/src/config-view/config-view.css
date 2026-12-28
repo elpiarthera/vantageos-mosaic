@@ -56,7 +56,8 @@ th {
   top: 0;
   z-index: 1;
   background: var(--mosaic-color-muted, Canvas);
-  color: var(--mosaic-color-muted-foreground, GrayText);
+  /* Not muted-foreground: on the muted surface it reaches 4.34:1 in the light theme, under 4.5:1. */
+  color: var(--mosaic-color-foreground, CanvasText);
   font-size: var(--mosaic-text-xs, 0.75rem);
   font-weight: var(--mosaic-fw-semibold, 600);
   letter-spacing: 0.02em;
