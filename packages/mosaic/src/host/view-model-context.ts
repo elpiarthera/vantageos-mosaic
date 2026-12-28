@@ -166,16 +166,34 @@ class Store implements ViewModelContextStore {
       children.set(parent, list);
     }
     const blocks: ModelContextBlock[] = [];
+    const visited = new Set<string>();
+    const add = (id: string, c: Contribution) => {
+      if (visited.has(id)) return;
+      visited.add(id);
+      blocks.push(...c.blocks);
+      visit(id);
+    };
     const visit = (parent: string | null) => {
       const list = children.get(parent);
       if (!list) return;
       list.sort((a, b) => a[1].order - b[1].order);
-      for (const [id, c] of list) {
-        blocks.push(...c.blocks);
-        visit(id);
-      }
+      for (const [id, c] of list) add(id, c);
     };
     visit(null);
+    // What the root never reaches hangs from a parent cycle. The cycle is cut where climbing the
+    // parents first comes back on itself, and that member composes at the root: never dropped.
+    for (const id of this.#contributions.keys()) {
+      if (visited.has(id)) continue;
+      const climbed = new Set<string>();
+      let top = id;
+      let c = this.#contributions.get(top);
+      while (c && c.parentId !== null && !climbed.has(top)) {
+        climbed.add(top);
+        top = c.parentId;
+        c = this.#contributions.get(top);
+      }
+      if (c) add(top, c);
+    }
     return composeViewModelContext(blocks, this.#state);
   }
 
