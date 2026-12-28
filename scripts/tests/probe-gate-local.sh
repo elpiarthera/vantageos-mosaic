@@ -342,6 +342,13 @@ publish_form quoted-shell 'bash -c "git -C . push origin HEAD"'
 publish_form substitution 'echo "$(npx changeset publish)"'
 publish_form env-prefix 'NPM_CONFIG_PROVENANCE=true npx changeset publish'
 publish_form after-chain 'pnpm build && npx changeset publish'
+publish_form hash-in-quotes 'git tag -a v1 -m "release # 1" && git push --tags'
+publish_form hash-in-single-quotes "echo 'a # b' ; npm publish"
+publish_form quoted-env-value 'GIT_SSH_COMMAND="echo -i key" git push'
+publish_form substitution-in-value 'OUT="$(npm publish)"'
+publish_form redirect-no-space 'git push>log.txt'
+publish_form escaped-name '\git push'
+publish_form quoted-directory 'git -C "my dir" push origin HEAD'
 add_case publishing-job continued-line 'job `j` publishes to the remote' <<YML
 $HDR
       - name: target
@@ -424,6 +431,8 @@ YML
 }
 run_form stash-push 'git stash push -m wip'
 run_form grep-push 'git -C . log --grep push'
+run_form rg-text "rg 'npm publish' docs"
+run_form comment-apostrophe "node a.mjs # don't npm publish"
 run_form echo-text 'echo "npm publish runs on a tag"'
 run_form comment 'node a.mjs # then npm publish'
 run_form file-name 'node scripts/publish-check.mjs'
