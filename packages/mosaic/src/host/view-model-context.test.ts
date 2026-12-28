@@ -124,4 +124,60 @@ describe("viewModelContextStore", () => {
     store.setContribution("child", "gone-parent", [textBlock("orphan block")]);
     expect(JSON.stringify(store.compose())).toContain("orphan block");
   });
+
+  // [id, parentId] in registration order -> the ids in the order they compose, each exactly once.
+  it.each([
+    ["its own parent", [["self", "self"]], ["self"]],
+    [
+      "two parents of each other",
+      [
+        ["a", "b"],
+        ["b", "a"],
+      ],
+      ["a", "b"],
+    ],
+    [
+      "a cycle of three",
+      [
+        ["a", "c"],
+        ["b", "a"],
+        ["c", "b"],
+      ],
+      ["a", "b", "c"],
+    ],
+    [
+      "a child registered before the cycle it hangs from",
+      [
+        ["child", "a"],
+        ["a", "b"],
+        ["b", "a"],
+      ],
+      ["a", "child", "b"],
+    ],
+    [
+      "a cycle beside a normal tree",
+      [
+        ["a", "a"],
+        ["leaf", "root"],
+        ["root", null],
+      ],
+      ["root", "leaf", "a"],
+    ],
+    [
+      "two separate cycles",
+      [
+        ["a", "a"],
+        ["b", "c"],
+        ["c", "b"],
+      ],
+      ["a", "b", "c"],
+    ],
+  ] as [string, [string, string | null][], string[]][])(
+    "a contribution in a parent cycle still composes, exactly once: %s",
+    (_name, registered, expected) => {
+      const store = viewModelContextStore({ updateModelContext: () => Promise.resolve() } as never);
+      for (const [id, parentId] of registered) store.setContribution(id, parentId, [textBlock(id)]);
+      expect(store.compose()).toEqual({ content: expected.map((id) => textBlock(id)) });
+    },
+  );
 });
