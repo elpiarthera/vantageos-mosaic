@@ -31,20 +31,36 @@ for (const [module, moduleResolution] of [
   ["esnext", "bundler"],
   ["nodenext", "nodenext"],
 ]) {
-  const options = { module, moduleResolution, target: "es2022", lib: ["es2023", "dom", "dom.iterable"] };
+  const options = {
+    module,
+    moduleResolution,
+    target: "es2022",
+    lib: ["es2023", "dom", "dom.iterable"],
+  };
   writeFileSync(
     "tsconfig.json",
     JSON.stringify({
-      compilerOptions: { ...options, ...jsx, strict: true, noEmit: true, skipLibCheck: false, types: [] },
+      compilerOptions: {
+        ...options,
+        ...jsx,
+        strict: true,
+        noEmit: true,
+        skipLibCheck: false,
+        types: [],
+      },
       files: ["types-probe-entry.ts", ...process.argv.slice(2)],
     }),
   );
-  const run = spawnSync("node", ["node_modules/typescript/bin/tsc", "-p", "."], { encoding: "utf8" });
+  const run = spawnSync("node", ["node_modules/typescript/bin/tsc", "-p", "."], {
+    encoding: "utf8",
+  });
   const errors = `${run.stdout}`.split("\n").filter((line) => /\berror TS\d+/.test(line));
   const foreign = errors.filter((line) => /^node_modules\/(?!@vantageos\/)/.test(line));
   const onlyForeign = errors.length > 0 && foreign.length === errors.length;
   if (run.status === 0 || (moduleResolution === "nodenext" && onlyForeign)) {
-    console.log(`PASS: types probe — ${keys.join(", ")} under moduleResolution ${moduleResolution}`);
+    console.log(
+      `PASS: types probe — ${keys.join(", ")} under moduleResolution ${moduleResolution}`,
+    );
     if (foreign.length > 0) {
       const files = [...new Set(foreign.map((line) => line.split("(")[0]))];
       console.log(`  ${foreign.length} error(s) in other packages: ${files.join(", ")}`);
@@ -52,7 +68,9 @@ for (const [module, moduleResolution] of [
     continue;
   }
   failed = true;
-  console.error(`FAIL: types probe — ${keys.join(", ")} under moduleResolution ${moduleResolution}`);
+  console.error(
+    `FAIL: types probe — ${keys.join(", ")} under moduleResolution ${moduleResolution}`,
+  );
   console.error(run.error ?? `${run.stdout}${run.stderr}`);
 }
 process.exit(failed ? 1 : 0);
