@@ -7,6 +7,17 @@ import { defineConfig } from "vitest/config";
 // from vitest.config.ts, whose suite runs in jsdom and needs no browser.
 export default defineConfig({
   plugins: [storybookTest({ configDir: fileURLToPath(new URL("./.storybook", import.meta.url)) })],
+  // Bundled before the first story. Found later, one of them makes Vite reload the page mid-run, and
+  // the stories already loaded then hold a second copy of React, whose hooks are null.
+  optimizeDeps: {
+    include: [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+    ],
+  },
   test: {
     name: "storybook",
     browser: {
