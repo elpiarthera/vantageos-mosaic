@@ -1,6 +1,9 @@
 // Gate 2 — the PACKED declarations type-check for a consumer that holds only the peers of the
 // peer-free contract (package.json `vantageos.peerFree`), with `skipLibCheck: false`: a declaration
 // naming an absent optional peer fails here. With `skipLibCheck: true` it would silently become `any`.
+// Under `nodenext`, errors located in another package's declarations are counted and printed, not
+// failed: @modelcontextprotocol/ext-apps publishes extension-less relative imports, which that mode
+// refuses whoever imports it. Under `bundler`, any error fails.
 // Usage: node types-probe.mjs [usage.tsx ...], from a consumer with typescript installed.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -34,8 +37,15 @@ for (const [module, moduleResolution] of [
     }),
   );
   const run = spawnSync("node", ["node_modules/typescript/bin/tsc", "-p", "."], { encoding: "utf8" });
-  if (run.status === 0) {
+  const errors = `${run.stdout}`.split("\n").filter((line) => /\berror TS\d+/.test(line));
+  const foreign = errors.filter((line) => /^node_modules\/(?!@vantageos\/)/.test(line));
+  const onlyForeign = errors.length > 0 && foreign.length === errors.length;
+  if (run.status === 0 || (moduleResolution === "nodenext" && onlyForeign)) {
     console.log(`PASS: types probe — ${keys.join(", ")} under moduleResolution ${moduleResolution}`);
+    if (foreign.length > 0) {
+      const files = [...new Set(foreign.map((line) => line.split("(")[0]))];
+      console.log(`  ${foreign.length} error(s) in other packages: ${files.join(", ")}`);
+    }
     continue;
   }
   failed = true;
