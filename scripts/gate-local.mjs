@@ -82,12 +82,72 @@ const STEP_KEYS = new Set([
 // rule named pnpm scripts (docs:counts, registry:derive, build:registry-items) that do
 // not exist in this repository, so it is not carried over. If such a writing step is
 // ever added to ci.yml it will RUN, and rewrite tracked files — add a rule here first.
-// `publish` as a word after the manager on the same command line, flags allowed between
-// (`pnpm --filter @scope/pkg publish ...`) — the donor's `pnpm publish` adjacency missed it.
-const publishes = (run) =>
-  /\b(?:npm|pnpm|yarn|bun)\b[^\n;&|]*\spublish(?:\s|$)/m.test(run) ||
-  /\bgh\s+(pr|release)\s+(create|merge|edit|close)\b/.test(run) ||
-  /\bgit\s+push\b/.test(run);
+// ── What publishes. Decided on the words of each command, not on the raw text: a runner
+// (`npx changeset publish`), a wrapper (`bash -c "..."`) or a global option
+// (`git -C <dir> push`) puts words where a pattern expects none.
+//
+// DECLARED, not decidable from the words, so these RUN: a package script or a file that
+// publishes (`pnpm run release`, `node scripts/ship.mjs`, `make release`), a command built
+// from a variable (`$TOOL publish` is seen, `npx $CMD` is not), a git alias, `gh api` and
+// `curl` writes, and tools whose publish is another word (`release-it`, `np`,
+// `twine upload`). A job made of one needs its own rule before it enters the workflow.
+// `npm publish --dry-run` counts as a publish: skipping it costs less than misreading it.
+const NEVER_PUBLISHES = new Set("echo printf grep mkdir cp mv rm ls cat cd test tar".split(" "));
+const GIT_OPTIONS_WITH_VALUE = new Set([
+  "-C",
+  "-c",
+  "--git-dir",
+  "--work-tree",
+  "--namespace",
+  "--config-env",
+  "--attr-source",
+]);
+const NPM_WRITES = new Set(["unpublish", "deprecate"]);
+const GH_WRITES = new Set(["create", "merge", "edit", "close", "delete", "upload"]);
+
+/** Splits a script into commands, each a list of words, quotes and comments removed. */
+const commandsOf = (run) =>
+  run
+    .replace(/\\\r?\n/g, " ")
+    .replace(/(^|\s)#.*$/gm, "$1")
+    .split(/[\n;&|()`]+/)
+    .map((command) =>
+      command
+        .replace(/["'{}]|\$$/g, " ")
+        .split(/\s+/)
+        .filter(Boolean),
+    );
+
+/** `./node_modules/.bin/tool@1.2` -> `tool`; a scoped name keeps its last part. */
+const toolName = (word) => word.replace(/^.*\//, "").replace(/@.*$/, "");
+
+/** True when git's subcommand, past git's own options, is `push` or `subtree push`. */
+function gitPushes(words) {
+  let i = words.findIndex((word) => toolName(word) === "git") + 1;
+  while (words[i]?.startsWith("-")) i += GIT_OPTIONS_WITH_VALUE.has(words[i]) ? 2 : 1;
+  return words[i] === "push" || (words[i] === "subtree" && words[i + 1] === "push");
+}
+
+function commandPublishes(words) {
+  // `NAME=value` before a command is its environment, not its name.
+  const command = toolName(words.find((word) => !/^\w+=/.test(word)) ?? "");
+  if (NEVER_PUBLISHES.has(command)) return false;
+  if (command === "git") return gitPushes(words);
+  const tools = words.map(toolName);
+  if (words.indexOf("publish", 1) > 0 || tools.includes("semantic-release")) return true;
+  if (tools.includes("npm") || tools.includes("pnpm")) {
+    if (words.some((word) => NPM_WRITES.has(word))) return true;
+    const tag = words.indexOf("dist-tag");
+    if (tag > 0 && /^(add|rm)$/.test(words[tag + 1] ?? "")) return true;
+  }
+  if (tools.includes("git") && gitPushes(words)) return true;
+  const gh = tools.indexOf("gh");
+  const rest = gh < 0 ? [] : words.slice(gh + 1);
+  const topic = rest.findIndex((word) => word === "pr" || word === "release");
+  return topic >= 0 && rest.slice(topic + 1).some((word) => GH_WRITES.has(word));
+}
+
+const publishes = (run) => commandsOf(run).some(commandPublishes);
 
 // DECLARED: there is no step-level `publish` rule. Any step whose `run` publishes makes
 // its whole job match `publishing-job` (JOB_SKIP_RULES), and a job-level skip wins over a
