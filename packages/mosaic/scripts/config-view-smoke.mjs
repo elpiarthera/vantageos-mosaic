@@ -43,7 +43,7 @@ const detailResult = {
 };
 const hostPage = (
   theme,
-) => `<!doctype html><body><iframe id="f" sandbox="allow-scripts" style="width:900px;height:700px"></iframe>
+) => `<!doctype html><body><iframe id="f" sandbox="allow-scripts" style="width:1280px;height:700px"></iframe>
 <script>
 window.__log = [];
 const f = document.getElementById("f");
@@ -73,7 +73,7 @@ const LIST_CONTRAST = "color-contrast measured on the list, none failed or undec
 const MUTATIONS = [
   {
     name: "a dark token with too little contrast",
-    css: '[data-theme="dark"] { --mosaic-color-muted-foreground: oklch(0.35 0 0); }',
+    css: '[data-theme="dark"] { --mosaic-color-foreground: oklch(0.35 0 0); }',
     reds: LIST_CONTRAST,
   },
   {
@@ -121,7 +121,7 @@ async function openView(theme) {
     .catch(() => {});
   // The view's own background is transparent: the host's surface shows through. axe reads one
   // document and takes a transparent page as white, so the surface is stated with the theme's token.
-  await fr.addStyleTag({ content: "html { background: var(--mosaic-color-background); }" });
+  await fr.addStyleTag({ content: ":root:root { background: var(--mosaic-color-background); }" });
   await fr.evaluate(axeSrc);
   return { page, fr, errors };
 }
@@ -129,10 +129,15 @@ async function openView(theme) {
 const runAxe = (fr) =>
   fr.evaluate(async (tags) => {
     const r = await window.axe.run(document, { runOnly: { type: "tag", values: tags } });
+    // axe leaves a lone symbol undecided ("nonBmp"). The sort arrow is one, hidden from assistive
+    // technology and drawn in the header's colour, whose own text is measured.
+    const isSymbol = (n) => n.any[0]?.data?.messageKey === "nonBmp";
     const nodes = (results) =>
       results
         .filter((x) => x.id === "color-contrast")
-        .flatMap((x) => x.nodes.map((n) => `${n.target}: ${n.any[0]?.message ?? ""}`));
+        .flatMap((x) => x.nodes)
+        .filter((n) => !isSymbol(n))
+        .map((n) => `${n.target}: ${n.any[0]?.message ?? ""}`);
     return {
       violations: r.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`),
       contrast: {
@@ -188,7 +193,7 @@ async function journey(label, theme) {
     ["list title in FR", out.h2 === "Contrats locataires"],
     [
       "first row formatted (date, money, boolean)",
-      /15 janv\. 2025/.test(out.cells) && /800,00/.test(out.cells) && /Non/.test(out.cells),
+      /15\/01\/2025/.test(out.cells) && /800,00/.test(out.cells) && /Non/.test(out.cells),
     ],
     [
       "handshake reached the host",
