@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { type Options, defineConfig } from "tsup";
+import { REACT_TO_PREACT } from "./scripts/react-to-preact";
 
 // esbuild's `Plugin` type, derived from tsup's own `Options` so we don't need
 // `esbuild` as a direct devDependency (it is only a transitive dep of tsup and
@@ -34,19 +35,12 @@ type EsbuildPlugin = NonNullable<Options["esbuildPlugins"]>[number];
 const reactToPreact: EsbuildPlugin = {
   name: "mosaic-react-to-preact",
   setup(build) {
-    const map: Record<string, string> = {
-      react: "preact/compat",
-      "react-dom": "preact/compat",
-      "react-dom/client": "preact/compat/client",
-      "react/jsx-runtime": "preact/jsx-runtime",
-      "react/jsx-dev-runtime": "preact/jsx-runtime",
-    };
     // Match the react family exactly (including the jsx runtimes) so nothing
     // slips through. Anchored regex avoids rewriting e.g. `react-i18next`.
     build.onResolve(
       { filter: /^react(-dom)?(\/(client|jsx-runtime|jsx-dev-runtime))?$/ },
       (args) => {
-        const replacement = map[args.path];
+        const replacement = REACT_TO_PREACT[args.path];
         if (!replacement) return undefined;
         return { path: replacement, external: true };
       },

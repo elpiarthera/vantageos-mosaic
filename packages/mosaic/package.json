@@ -205,7 +205,7 @@
   "sideEffects": false,
   "scripts": {
     "prebuild": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
-    "build": "NODE_OPTIONS=--max-old-space-size=8192 tsup && vite build --config vite.config-view.ts",
+    "build": "NODE_OPTIONS=--max-old-space-size=8192 tsup && node --experimental-strip-types scripts/preact-declarations.ts && vite build --config vite.config-view.ts",
     "dev": "tsup --watch",
     "test": "vitest run",
     "test:storybook": "vitest run --config vitest.storybook.config.ts",

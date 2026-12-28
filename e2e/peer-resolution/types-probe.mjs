@@ -23,6 +23,9 @@ writeFileSync(
   `${keys.map((key, i) => `export * as entry${i} from "${NAME}${key.slice(1)}";`).join("\n")}\n`,
 );
 
+const jsx = existsSync("node_modules/react/package.json")
+  ? { jsx: "react-jsx" }
+  : { jsx: "react-jsx", jsxImportSource: "preact" };
 let failed = false;
 for (const [module, moduleResolution] of [
   ["esnext", "bundler"],
@@ -32,7 +35,7 @@ for (const [module, moduleResolution] of [
   writeFileSync(
     "tsconfig.json",
     JSON.stringify({
-      compilerOptions: { ...options, jsx: "react-jsx", strict: true, noEmit: true, skipLibCheck: false, types: [] },
+      compilerOptions: { ...options, ...jsx, strict: true, noEmit: true, skipLibCheck: false, types: [] },
       files: ["types-probe-entry.ts", ...process.argv.slice(2)],
     }),
   );
