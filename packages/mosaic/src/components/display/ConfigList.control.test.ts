@@ -180,3 +180,28 @@ describe("useListControl: TableView callbacks", () => {
     expect(handle.info().selected).toEqual(["b", "c"]);
   });
 });
+
+describe("createListRegistry", () => {
+  it("a list that leaves does not detach the one that replaced it", () => {
+    const registry = createListRegistry();
+    const [first, second] = [setup().handle, setup().handle];
+    const detachFirst = registry.attach(first);
+    const detachSecond = registry.attach(second);
+    detachFirst();
+    expect(registry.current()).toBe(second);
+    detachSecond();
+    expect(registry.current()).toBeUndefined();
+  });
+});
+
+describe("useListControl: setFilter() on a selection", () => {
+  it("drops from the selection the rows the filter hides, and keeps the others", () => {
+    const { hook, handle } = setup();
+    act(() => {
+      handle.select(["a", "b"]);
+    });
+    expect(hook.result.current.selectedKeys).toEqual(["a", "b"]);
+    act(() => handle.setFilter({ column: "name", value: "Alice" }));
+    expect(hook.result.current.selectedKeys).toEqual(["b"]);
+  });
+});

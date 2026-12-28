@@ -612,3 +612,21 @@ describe("TableView — eval-corpus.json", () => {
     });
   }
 });
+
+describe("TableView.onRowClick: other keys", () => {
+  it("is not called when a key other than Enter or Space is pressed on a row", () => {
+    const spy = vi.fn();
+    render(
+      <TableView
+        columns={defaultColumns}
+        rows={makeRows(2)}
+        ariaLabel="Other key table"
+        locale="en"
+        onRowClick={spy}
+      />,
+    );
+    const [first] = screen.getAllByRole("button");
+    fireEvent.keyDown(first as HTMLElement, { key: "ArrowDown" });
+    expect(spy).not.toHaveBeenCalled();
+  });
+});

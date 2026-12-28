@@ -167,3 +167,49 @@ describe("ConfirmDialog behaviour", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 });
+
+describe("ConfirmDialog: what does not dismiss it", () => {
+  const open = () => {
+    const onCancel = vi.fn();
+    const view = render(
+      <ConfirmDialog
+        title="Delete the file"
+        message="It cannot be undone."
+        confirmLabel="Delete"
+        cancelLabel="Keep"
+        variant="danger"
+        locale="en"
+        onConfirm={vi.fn()}
+        onCancel={onCancel}
+      />,
+    );
+    return { onCancel, view, dialog: screen.getByRole("dialog") as HTMLDialogElement };
+  };
+
+  it("a key other than Escape", () => {
+    const { onCancel, dialog } = open();
+    fireEvent.keyDown(dialog, { key: "Enter" });
+    expect(onCancel).not.toHaveBeenCalled();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("a click on a node a browser extension added inside the dialog", () => {
+    const { onCancel, dialog } = open();
+    const injected = dialog.appendChild(document.createElement("span"));
+    fireEvent.click(injected);
+    expect(onCancel).not.toHaveBeenCalled();
+    injected.remove();
+    fireEvent.click(dialog);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not closed a second time on unmount when it is already closed", () => {
+    const { view, dialog } = open();
+    dialog.removeAttribute("open");
+    const close = vi.spyOn(HTMLDialogElement.prototype, "close");
+    view.unmount();
+    expect(close).not.toHaveBeenCalled();
+    close.mockRestore();
+  });
+});
