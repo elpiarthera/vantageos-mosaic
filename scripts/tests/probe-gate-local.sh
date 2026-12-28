@@ -315,7 +315,7 @@ YML
 add_case needs-browser storybook 'drives headless Chromium' <<YML
 $HDR
       - name: target
-        run: pnpm exec test-storybook
+        run: pnpm run test:storybook
 YML
 add_case os-install apt 'OS-level install' <<YML
 $HDR

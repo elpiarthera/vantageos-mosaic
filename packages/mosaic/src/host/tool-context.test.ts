@@ -150,7 +150,8 @@ describe.each(MODES)("tool-context store (%s app)", (mode) => {
 describe("tool-context store registration", () => {
   it("uses addEventListener when the app has it, leaving the on* slots untouched", () => {
     const app = fakeToolApp("listeners");
-    const add = vi.spyOn(app, "addEventListener" as never);
+    const add = vi.fn(app.addEventListener);
+    app.addEventListener = add;
     createToolContextStore(app);
     expect(add.mock.calls.map((c) => c[0])).toEqual([
       "toolinputpartial",

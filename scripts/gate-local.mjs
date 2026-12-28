@@ -114,10 +114,10 @@ export const SKIP_RULES = [
     id: "needs-browser",
     reason: () =>
       "drives headless Chromium, which only the playwright-install step provisions — pass --install-browsers (needs the OS libraries already present on the host)",
-    // DECLARED: the two browser drivers ci.yml uses (`playwright test`, `test-storybook`).
+    // DECLARED: the two browser drivers ci.yml uses (`playwright test`, `test:storybook`).
     // A driver this pattern misses is not skipped: it RUNS and fails loud at browser launch
     // ("Executable doesn't exist"), so the miss costs a red run, never a false green.
-    test: (c) => !c.opts.installBrowsers && /\bplaywright\s+test\b|\btest-storybook\b/.test(c.run),
+    test: (c) => !c.opts.installBrowsers && /\bplaywright\s+test\b|\btest:storybook\b/.test(c.run),
   },
   {
     id: "os-install",

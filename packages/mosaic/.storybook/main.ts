@@ -9,7 +9,7 @@ const tokensEntry = fileURLToPath(new URL("../../mosaic-tokens/src/index.ts", im
 
 const config: StorybookConfig = {
   stories: ["../src/components/**/*.stories.@(ts|tsx)"],
-  addons: [],
+  addons: ["@storybook/addon-vitest"],
   framework: {
     name: "@storybook/react-vite",
     options: {},
