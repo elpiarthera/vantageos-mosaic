@@ -379,7 +379,8 @@ return createConfigViewToolResult({ viewConfig, payload, locale: "fr" });
   `ontoolresult` registered before `connect`, no network, no storage, empty CSP) switches on
   `_meta.viewConfig.kind`. `pnpm --filter @vantageos/mosaic run check:config-view` measures it against
   the 250,000-byte gzip budget; `run smoke:config-view` drives it in a real Chromium through a minimal
-  MCP Apps host (handshake, render, axe, drill-down, back).
+  MCP Apps host, in the light and the dark theme (handshake, render, axe with colour contrast, table frame
+  and sticky header, drill-down, back). CI runs both.
 
 ### Model-drivable lists (app tools)
 

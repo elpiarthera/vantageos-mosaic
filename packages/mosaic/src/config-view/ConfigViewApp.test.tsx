@@ -440,8 +440,9 @@ describe("theme and design (operator: the view looked plain)", () => {
 
 // The assertions above read config-view.css as TEXT: they hold whatever the components render.
 // These read the RENDER: the view's real stylesheet is loaded into the document and the rendered
-// elements are measured through getComputedStyle, so a dropped wrapper, a changed selector or a
-// changed declaration turns them red. The single file inlines this same stylesheet at build time
+// elements are measured through getComputedStyle, so a dropped wrapper, or a changed or removed
+// declaration on these selectors, turns them red. jsdom ignores specificity and shorthands: a rule
+// that OVERRIDES them is caught in Chromium by scripts/config-view-smoke.mjs. The single file inlines this same stylesheet at build time
 // (main.tsx imports it, vite inlines it); the @import of the tokens is not resolved in jsdom and
 // is not needed for these layout declarations.
 describe("design, read on the rendered view (config-view.css loaded in the document)", () => {
