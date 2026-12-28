@@ -37,6 +37,15 @@ declare -A FIXTURE_PEERS=(
   ["react-rxjs"]="react@^19.1.0 react-dom@^19.1.0 rxjs@^7.8.0"
 )
 
+# Type packages each fixture needs to compile the declarations, installed after the load checks.
+# The compiler is the repo's own version.
+TYPESCRIPT="typescript@$(node -p "require('$ROOT/node_modules/typescript/package.json').version")"
+declare -A FIXTURE_TYPES=(
+  ["react-only"]="@types/react@^19.1.0 @types/react-dom@^19.1.0"
+  ["preact-only"]=""
+  ["react-rxjs"]="@types/react@^19.1.0 @types/react-dom@^19.1.0"
+)
+
 CONSUMERS=()
 # Contract keys load-asserted by the peer-free consumers (react-only, preact-only), checked against
 # the whole contract after the last run.
@@ -93,6 +102,19 @@ EOF
     cp "$ROOT/e2e/peer-resolution/exports-probe.mjs" "$CONSUMER/exports-probe.mjs"
     ( cd "$CONSUMER" && node exports-probe.mjs --peer-free-out "$PEER_FREE_ASSERTED" )
   fi
+
+  # Types probe: the packed declarations of the contract keys compile with skipLibCheck off.
+  echo "=== Gate 2 types probe: $fixture ==="
+  cp "$ROOT/e2e/peer-resolution/types-probe.mjs" "$CONSUMER/types-probe.mjs"
+  ( cd "$CONSUMER" && npm install --no-package-lock --no-save --no-audit --no-fund \
+      --legacy-peer-deps --silent \
+      "$MOSAIC_TGZ" "$TOKENS_TGZ" ${FIXTURE_PEERS[$fixture]} "$TYPESCRIPT" ${FIXTURE_TYPES[$fixture]} )
+  USAGE=()
+  if [ -f "$ROOT/e2e/peer-resolution/$fixture/usage.tsx" ]; then
+    cp "$ROOT/e2e/peer-resolution/$fixture/usage.tsx" "$CONSUMER/usage.tsx"
+    USAGE=(usage.tsx)
+  fi
+  ( cd "$CONSUMER" && node types-probe.mjs "${USAGE[@]}" )
 done
 
 # Every-exports-key probe, phase 2: a fresh consumer with the README React peers PLUS every
