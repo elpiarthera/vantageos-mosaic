@@ -321,7 +321,7 @@ describe("TokenDisplayOnceModal: what does not dismiss it", () => {
   it("is not closed a second time on unmount when it is already closed", () => {
     const { view, dialog } = open();
     dialog.removeAttribute("open");
-    const close = vi.spyOn(HTMLDialogElement.prototype, "close");
+    const close = vi.spyOn(HTMLDialogElement.prototype, "close").mockClear();
     view.unmount();
     expect(close).not.toHaveBeenCalled();
     close.mockRestore();
