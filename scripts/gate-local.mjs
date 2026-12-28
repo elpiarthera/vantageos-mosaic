@@ -92,7 +92,7 @@ const STEP_KEYS = new Set([
 // `curl` writes, and tools whose publish is another word (`release-it`, `np`,
 // `twine upload`). A job made of one needs its own rule before it enters the workflow.
 // `npm publish --dry-run` counts as a publish: skipping it costs less than misreading it.
-const NEVER_PUBLISHES = new Set("echo printf grep mkdir cp mv rm ls cat cd test tar".split(" "));
+const NEVER_PUBLISHES = new Set("echo printf grep rg mkdir cp mv rm ls cat cd test tar".split(" "));
 const GIT_OPTIONS_WITH_VALUE = new Set([
   "-C",
   "-c",
@@ -105,12 +105,22 @@ const GIT_OPTIONS_WITH_VALUE = new Set([
 const NPM_WRITES = new Set(["unpublish", "deprecate"]);
 const GH_WRITES = new Set(["create", "merge", "edit", "close", "delete", "upload"]);
 
+const QUOTED = /"(?:\\.|[^"\\])*"|'[^']*'/.source;
+// A `#` inside quotes is text, not a comment: what follows the string still runs.
+const COMMENT = new RegExp(`(${QUOTED})|(^|\\s)#.*$`, "gm");
+// A quoted value (`NAME="a b"`, `-C "a b"`) is one word, unless a substitution runs in it.
+const QUOTED_VALUE = new RegExp(
+  `((?:^|\\s)[\\w.]+=|\\s(?:-C|--git-dir|--work-tree)[ =])(${QUOTED})`,
+  "gm",
+);
+
 /** Splits a script into commands, each a list of words, quotes and comments removed. */
 const commandsOf = (run) =>
   run
     .replace(/\\\r?\n/g, " ")
-    .replace(/(^|\s)#.*$/gm, "$1")
-    .split(/[\n;&|()`]+/)
+    .replace(COMMENT, (_, quoted, before) => quoted ?? before)
+    .replace(QUOTED_VALUE, (all, name, value) => (/\$\(|`/.test(value) ? all : `${name}_`))
+    .split(/[\n;&|()<>`]+/)
     .map((command) =>
       command
         .replace(/["'{}]|\$$/g, " ")
@@ -119,7 +129,7 @@ const commandsOf = (run) =>
     );
 
 /** `./node_modules/.bin/tool@1.2` -> `tool`; a scoped name keeps its last part. */
-const toolName = (word) => word.replace(/^.*\//, "").replace(/@.*$/, "");
+const toolName = (word) => word.replace(/^.*[\\/]/, "").replace(/@.*$/, "");
 
 /** True when git's subcommand, past git's own options, is `push` or `subtree push`. */
 function gitPushes(words) {
