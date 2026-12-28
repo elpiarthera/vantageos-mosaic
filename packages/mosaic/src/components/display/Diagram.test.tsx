@@ -48,7 +48,10 @@ vi.mock("mermaid", () => ({
   default: {
     initialize: mm.initialize,
     render: mm.render,
-    mermaidAPI: { defaultConfig: { secure: mm.secure } },
+    mermaidAPI: {
+      defaultConfig: { secure: mm.secure },
+      getDiagramFromText: async () => ({ db: {} }),
+    },
   },
 }));
 

@@ -9,7 +9,8 @@
       "rendering": "Drawing the diagram",
       "error": {
         "invalidProps": "Diagram: invalid props",
-        "render": "The diagram could not be drawn"
+        "render": "The diagram could not be drawn",
+        "remoteContent": "The diagram was not drawn: its source loads content from an address, which is not allowed"
       },
       "source": {
         "label": "Diagram source (Mermaid)"
@@ -33,7 +34,8 @@
       "rendering": "Dessin du diagramme en cours",
       "error": {
         "invalidProps": "Diagramme : propriétés invalides",
-        "render": "Le diagramme n'a pas pu être dessiné"
+        "render": "Le diagramme n'a pas pu être dessiné",
+        "remoteContent": "Le diagramme n'a pas été dessiné : sa source charge un contenu depuis une adresse, ce qui n'est pas permis"
       },
       "source": {
         "label": "Source du diagramme (Mermaid)"

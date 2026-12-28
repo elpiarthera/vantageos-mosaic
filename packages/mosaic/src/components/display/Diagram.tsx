@@ -1,4 +1,4 @@
-// i18nKeys: Diagram.title, Diagram.empty.message, Diagram.loading, Diagram.rendering, Diagram.error.invalidProps, Diagram.error.render, Diagram.source.label, Diagram.edit.open, Diagram.edit.field, Diagram.edit.save, Diagram.edit.cancel, Diagram.edit.saving
+// i18nKeys: Diagram.title, Diagram.empty.message, Diagram.loading, Diagram.rendering, Diagram.error.invalidProps, Diagram.error.render, Diagram.error.remoteContent, Diagram.source.label, Diagram.edit.open, Diagram.edit.field, Diagram.edit.save, Diagram.edit.cancel, Diagram.edit.saving
 
 /*
  * The Mermaid render step below (a fresh id per render, `mermaid.render(id, source)`, the returned
@@ -38,6 +38,9 @@ import { useCallTool } from "../../runtimes/react/host/use-call-tool.js";
 import { diagramT } from "./Diagram.i18n.js";
 import {
   type DiagramMermaidConfig,
+  DiagramRemoteContentError,
+  type ParsedDiagramImages,
+  assertNoRemoteContent,
   editedSource,
   mermaidConfig,
   presentSource,
@@ -61,7 +64,8 @@ export type DiagramViewProps = DiagramProps & {
 type RenderView =
   | { status: "rendering" }
   | { status: "ready"; svg: string; diagramType: string }
-  | { status: "error"; message: string };
+  | { status: "error"; message: string }
+  | { status: "refused" };
 
 let renderCount = 0;
 let queue: Promise<unknown> = Promise.resolve();
@@ -69,7 +73,8 @@ let queue: Promise<unknown> = Promise.resolve();
 /**
  * One Mermaid render, run after every earlier one has settled. `initialize` and `render` form one
  * step: Mermaid's config is global, so this is what keeps each render on its own config. Each
- * render gets a fresh id, unique across every Diagram on the page.
+ * render gets a fresh id, unique across every Diagram on the page. The source is parsed first, and
+ * refused when drawing it would load an address: Mermaid draws in the live page.
  */
 function renderSerially(
   source: string,
@@ -77,8 +82,10 @@ function renderSerially(
 ): Promise<{ svg: string; diagramType: string }> {
   renderCount += 1;
   const id = `mosaic-diagram-${renderCount}`;
-  const step = queue.then(() => {
+  const step = queue.then(async () => {
     mermaid.initialize(config);
+    const { db } = await mermaid.mermaidAPI.getDiagramFromText(source);
+    assertNoRemoteContent(source, db as ParsedDiagramImages);
     return mermaid.render(id, source);
   });
   queue = step.catch(() => undefined);
@@ -89,7 +96,8 @@ function renderSerially(
  * Diagram — a process diagram drawn by Mermaid from its source, always with
  * `securityLevel: "strict"` (Diagram.logic.ts). Colours follow the host theme through
  * @vantageos/mosaic-tokens; the diagram re-renders when the source or the theme changes. A Mermaid
- * parse error renders the error state with the parser's message. The source stays reachable
+ * parse error renders the error state with the parser's message. A source that would load an address
+ * (an image, a style) is not drawn: the view says why. The source stays reachable
  * without the SVG (a disclosure holding the text). With `edit`, the user edits the source and the
  * new source goes to `edit.tool` through `useCallTool`; on success the diagram re-renders from the
  * source the tool returned in `structuredContent[edit.argument]`, else from the submitted one.
@@ -133,7 +141,9 @@ export function Diagram(raw: DiagramViewProps) {
         }
       },
       (error: unknown) => {
-        if (current) {
+        if (!current) return;
+        if (error instanceof DiagramRemoteContentError) setView({ status: "refused" });
+        else {
           setView({
             status: "error",
             message: error instanceof Error ? error.message : String(error),
@@ -209,7 +219,11 @@ export function Diagram(raw: DiagramViewProps) {
           {t("Diagram.edit.open")}
         </button>
       ) : null}
-      {view.status === "error" ? (
+      {view.status === "refused" ? (
+        <p role="alert" className="m-0 rounded border border-red-300 p-2 text-sm">
+          {t("Diagram.error.remoteContent")}
+        </p>
+      ) : view.status === "error" ? (
         <div role="alert" className="rounded border border-red-300 p-2 text-sm">
           <p className="m-0">{t("Diagram.error.render")}</p>
           <pre className="m-0 whitespace-pre-wrap text-xs">{view.message}</pre>

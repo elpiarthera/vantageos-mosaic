@@ -480,7 +480,8 @@
     "rendering": "Dessin du diagramme en cours",
     "error": {
       "invalidProps": "Diagramme : propriétés invalides",
-      "render": "Le diagramme n'a pas pu être dessiné"
+      "render": "Le diagramme n'a pas pu être dessiné",
+      "remoteContent": "Le diagramme n'a pas été dessiné : sa source charge un contenu depuis une adresse, ce qui n'est pas permis"
     },
     "source": {
       "label": "Source du diagramme (Mermaid)"

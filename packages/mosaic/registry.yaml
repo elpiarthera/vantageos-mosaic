@@ -289,6 +289,6 @@ components:
     category: display
     schema: src/components/display/Diagram.schema.ts
     zodExport: DiagramPropsSchema
-    i18nKeys: ["Diagram.title", "Diagram.empty.message", "Diagram.loading", "Diagram.rendering", "Diagram.error.invalidProps", "Diagram.error.render", "Diagram.source.label", "Diagram.edit.open", "Diagram.edit.field", "Diagram.edit.save", "Diagram.edit.cancel", "Diagram.edit.saving"]
+    i18nKeys: ["Diagram.title", "Diagram.empty.message", "Diagram.loading", "Diagram.rendering", "Diagram.error.invalidProps", "Diagram.error.render", "Diagram.error.remoteContent", "Diagram.source.label", "Diagram.edit.open", "Diagram.edit.field", "Diagram.edit.save", "Diagram.edit.cancel", "Diagram.edit.saving"]
     sizeLimit: "58KB"
     a11yLevel: WCAG-AA

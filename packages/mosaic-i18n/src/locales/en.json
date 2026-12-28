@@ -480,7 +480,8 @@
     "rendering": "Drawing the diagram",
     "error": {
       "invalidProps": "Diagram: invalid props",
-      "render": "The diagram could not be drawn"
+      "render": "The diagram could not be drawn",
+      "remoteContent": "The diagram was not drawn: its source loads content from an address, which is not allowed"
     },
     "source": {
       "label": "Diagram source (Mermaid)"

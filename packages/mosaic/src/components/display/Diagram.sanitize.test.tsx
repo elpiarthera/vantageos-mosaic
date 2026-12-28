@@ -22,7 +22,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import mermaid from "mermaid";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Diagram } from "./Diagram";
-import { DIAGRAM_LOCKED_KEYS, mermaidConfig } from "./Diagram.logic";
+import { diagramT } from "./Diagram.i18n";
+import {
+  DIAGRAM_LOCKED_KEYS,
+  cssLoadsAddress,
+  mermaidConfig,
+  sanitizeDiagramSvg,
+} from "./Diagram.logic";
 
 const XSS_FLAG = "__mosaicDiagramXss";
 
@@ -104,7 +110,7 @@ describe("Diagram — hostile labels reach the DOM as inert text (real DOMPurify
     const site = mermaid.mermaidAPI.getSiteConfig();
     expect(site.securityLevel).toBe("strict");
     expect(site.secure).toEqual(expect.arrayContaining(DIAGRAM_LOCKED_KEYS));
-    expect(site.dompurifyConfig).toBeUndefined();
+    expect(site.dompurifyConfig).toEqual(mermaidConfig("light").dompurifyConfig);
   });
 
   it("a worst-case SVG with raw hostile labels leaves no script, no handler, no javascript: URL", async () => {
@@ -144,7 +150,7 @@ describe("Diagram — an %%{init}%% directive cannot relax the lock (real mermai
     // positive control: the directive was read and a non-locked key was applied
     expect(current.fontSize).toBe(21);
     expect(current.securityLevel).toBe("strict");
-    expect(current.dompurifyConfig).toBeUndefined();
+    expect(current.dompurifyConfig).toEqual(mermaidConfig("light").dompurifyConfig);
     expect(current.themeCSS).not.toBe(BEACON);
     expect(result.config.securityLevel).toBeUndefined();
     expect(result.config.dompurifyConfig).toBeUndefined();
@@ -265,4 +271,133 @@ describe("Diagram — the lock holds on front matter, %%{initialize}%%, themeVar
       );
     }
   }
+});
+
+/*
+ * No address in the source is loaded. Mermaid's draw does not run in jsdom, and jsdom loads no
+ * image, so these tests hold the decision (refused or kept) and the markup. That no request leaves
+ * the page is held by Diagram.remote.stories.tsx, in Chromium, with the real draw.
+ */
+describe("Diagram — a source that would load an address is not drawn", () => {
+  const ADDRESS = "https://beacon.invalid/x";
+  const state = (style: string) =>
+    `stateDiagram-v2\n  [*] --> A\n  classDef x ${style}\n  class A x`;
+  const actor = (icon: string) =>
+    `sequenceDiagram\n  participant A\n  properties A: {${icon}}\n  A->>A: hi`;
+
+  it.each([
+    ["an image shape", `flowchart TD\n  A@{ img: "${ADDRESS}", w: 40, h: 40 }`],
+    ["an image shape, key escaped", `flowchart TD\n  A@{ "\\x69mg": "${ADDRESS}" }`],
+    ["an image shape, relative address", 'flowchart TD\n  A@{ img: "/x.png" }'],
+    ["an actor's icon", actor(`"icon": "${ADDRESS}"`)],
+    ["an actor's icon, key escaped", actor(`"\\u0069con": "${ADDRESS}"`)],
+    ["a class definition", state(`background-image:url(${ADDRESS})`)],
+    ["a class definition, name escaped", state(`background-image:\\75rl(${ADDRESS})`)],
+  ])("%s", async (_name, source) => {
+    handed.length = 0;
+    render(<Diagram source={source} title="Refused" />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(diagramT("Diagram.error.remoteContent", "en"));
+    expect(handed).toHaveLength(0);
+    // the text of the source stays readable
+    expect(screen.getByText(diagramT("Diagram.source.label", "en"))).toBeTruthy();
+  });
+
+  it.each([
+    ["a shape's own data", 'flowchart TD\n  A@{ img: "data:image/png;base64,AAAA" }'],
+    ["an icon of the drawing", actor('"icon": "@clock"')],
+    ["an actor with other properties", actor('"class": "internal"')],
+    ["a plain style", state("fill:#fee,stroke:#900")],
+    ["the word url in a label", "flowchart TD\n  A[call url#40;x#41;] --> B"],
+    ["an address in a message", `sequenceDiagram\n  A->>B: GET url(${ADDRESS})`],
+  ])("is drawn: %s", async (_name, source) => {
+    render(<Diagram source={source} title="Drawn" />);
+    await screen.findByRole("img", { name: "Drawn" });
+    expect(handed.at(-1)?.text).toBe(source);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a label keeps its text and its emphasis, and nothing that loads", async () => {
+    mermaid.initialize(mermaidConfig("light", () => "", mermaid.mermaidAPI.defaultConfig.secure));
+    const loads = [
+      `<img src='${ADDRESS}'>`,
+      `<img srcset='${ADDRESS} 2x'>`,
+      `<picture><source srcset='${ADDRESS}'></picture>`,
+      `<video src='${ADDRESS}' poster='${ADDRESS}'></video>`,
+      `<audio src='${ADDRESS}'></audio>`,
+      `<input type='image' src='${ADDRESS}'>`,
+      `<table background='${ADDRESS}'><tr><td>t</td></tr></table>`,
+      `<span style='background:url(${ADDRESS})'>s</span>`,
+      `<svg><image href='${ADDRESS}'/><rect mask='url(${ADDRESS})'/></svg>`,
+    ];
+    for (const html of loads) {
+      const { db } = await mermaid.mermaidAPI.getDiagramFromText(
+        `flowchart TD\n  A["<b>Order</b> ${html}"]`,
+      );
+      const vertices = (
+        db as unknown as { getVertices(): Map<string, { text: string }> }
+      ).getVertices();
+      const text = vertices.get("A")?.text ?? "";
+      expect(text, html).toContain("<b>Order</b>");
+      expect(text, html).not.toContain("beacon.invalid");
+    }
+  });
+
+  it("cssLoadsAddress reads every form CSS gives an address, and no other", () => {
+    const loads = [
+      `background:url(${ADDRESS})`,
+      `background:URL( "${ADDRESS}" )`,
+      `background:\\75 rl(${ADDRESS})`,
+      `background:u\\rl(${ADDRESS})`,
+      `mask:src("${ADDRESS}")`,
+      `background:image("${ADDRESS}")`,
+      `background:image-set("${ADDRESS}" 1x)`,
+      `background:-webkit-image-set(url(${ADDRESS}) 1x)`,
+      `@import "${ADDRESS}";`,
+      `fill:url(#a);background:url(${ADDRESS})`,
+      "background:url(/relative.png)",
+    ];
+    const plain = [
+      "fill:#fee",
+      "fill:url(#gradient)",
+      "marker-end:url('#arrow')",
+      "background:url(data:image/png;base64,AAAA)",
+      "content:'\\ffffff'",
+      "background:curl(1)",
+    ];
+    for (const css of loads) expect(cssLoadsAddress(css), css).toBe(true);
+    for (const css of plain) expect(cssLoadsAddress(css), css).toBe(false);
+  });
+
+  it("the last check removes what loads from the drawing, and keeps the rest", () => {
+    const wrap = (inner: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">${inner}</svg>`;
+    const loads = [
+      `<image href="${ADDRESS}"/>`,
+      `<image xlink:href="${ADDRESS}"/>`,
+      `<rect style="background:url(${ADDRESS})"/>`,
+      `<rect mask="url(${ADDRESS})"/>`,
+      `<style>.a{background:url(${ADDRESS})}</style>`,
+      `<filter><feImage href="${ADDRESS}"/></filter>`,
+      `<foreignObject><div xmlns="http://www.w3.org/1999/xhtml"><img src="${ADDRESS}" srcset="${ADDRESS} 2x"/></div></foreignObject>`,
+    ];
+    for (const inner of loads) {
+      expect(sanitizeDiagramSvg(wrap(`${inner}<text>Ship</text>`)), inner).toMatch(
+        /^(?!.*beacon\.invalid).*Ship/s,
+      );
+    }
+    const kept = sanitizeDiagramSvg(
+      wrap(
+        `<style>.a{fill:url(#g)}</style><a href="${ADDRESS}"><path marker-end="url(#arrow)"/></a><image href="data:image/png;base64,AAAA"/>`,
+      ),
+    );
+    for (const part of [
+      ".a{fill:url(#g)}",
+      `href="${ADDRESS}"`,
+      'marker-end="url(#arrow)"',
+      "data:image/png;base64,AAAA",
+    ]) {
+      expect(kept).toContain(part);
+    }
+  });
 });
