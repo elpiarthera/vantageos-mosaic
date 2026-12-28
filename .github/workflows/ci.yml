@@ -73,6 +73,12 @@ jobs:
       - name: config-view-bundle
         run: pnpm --filter @vantageos/mosaic run check:config-view
 
+      # Step 6c: the same built file in headless Chromium (installed by the
+      # playwright-install-chromium step above), light and dark: axe with color-contrast,
+      # and the frame and sticky header as the browser's cascade computes them.
+      - name: config-view-browser
+        run: pnpm --filter @vantageos/mosaic run smoke:config-view
+
       # Step 7: registry drift gate
       - name: registry-drift
         run: node packages/mosaic/scripts/mosaic-registry-drift-check.mjs
