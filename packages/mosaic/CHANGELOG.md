@@ -23,6 +23,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - The root entry's declarations no longer name rxjs, an optional peer: a React consumer without it compiles with `skipLibCheck: false`. `StreamingTableView`'s `rows$` and `useStreamingHydration` take any object with an Observable's `subscribe`, so an rxjs `Observable` still fits, unchanged. Gate 2 now compiles the packed declarations in each consumer.
+- The Preact entries' declarations name Preact, like their code. They named `react` and `react/jsx-runtime`, which a Preact consumer does not have: every component was `any`, or failed to compile with `skipLibCheck: false`. Props are now checked, so a wrong one that went unseen is reported.
 
 - Config view: the table header text uses the foreground token. The muted one reached 4.34:1 on the header surface in the light theme, under the 4.5:1 of WCAG AA.
 
