@@ -113,6 +113,21 @@ describe("createPostMessageObservable — source check", () => {
     expect(got).toEqual([{ ok: "exact" }]);
   });
 
+  it("an empty allowedOrigins accepts no origin at all", () => {
+    // `[]` read as "no filter" would open the stream to every origin. The unfiltered stream on the
+    // same window is the positive control: the messages did arrive.
+    const { win, parent } = stubWindow();
+    const got: unknown[] = [];
+    const unfiltered: unknown[] = [];
+    const sub = createPostMessageObservable({ allowedOrigins: [] }).subscribe((v) => got.push(v));
+    sub.add(createPostMessageObservable().subscribe((v) => unfiltered.push(v)));
+    const origins = ["https://host.example", "http://localhost:3000", "null", ""];
+    for (const origin of origins) post(win, chunk({ origin }), parent, origin);
+    sub.unsubscribe();
+    expect(unfiltered).toEqual(origins.map((origin) => ({ origin })));
+    expect(got).toEqual([]);
+  });
+
   it("with allowedOrigins, a listed origin from a non-parent source is still ignored", () => {
     const { win, parent } = stubWindow();
     const got: unknown[] = [];
