@@ -220,38 +220,49 @@ describe("Diagram — the lock holds on front matter, %%{initialize}%%, themeVar
     expect(JSON.stringify(current)).not.toContain("beacon.invalid/init");
   });
 
-  it("P3 themeVariables.primaryColor carrying CSS is blanked, a plain colour beside it applies", async () => {
-    // Blocked by Mermaid, not DIAGRAM_LOCKED_KEYS: sanitizeDirective blanks a themeVariables value
-    // outside /^[\d "#%(),.;A-Za-z]+$/ (mermaid 12.4.1, src/utils/sanitizeDirective.ts).
-    const hostile = "red;}svg{background:url(https://beacon.invalid/tv)}";
-    const source = [
-      `%%{init: {"themeVariables": {"primaryColor": "${hostile}", "secondaryColor": "#ff0000"}}}%%`,
-      "flowchart TD",
-      "  A --> B",
-    ].join("\n");
-    const { current, parsed } = await parseUnderDiagramConfig(source);
-    // positive control: the directive's themeVariables were read and the plain colour applied
-    expect(current.themeVariables?.secondaryColor).toBe("#ff0000");
-    expect(current.themeVariables?.primaryColor).not.toBe(hostile);
-    expect(JSON.stringify(current)).not.toContain("beacon.invalid/tv");
-    expect(JSON.stringify(parsed)).not.toContain("beacon.invalid/tv");
-  });
+  // The keys that end up in the diagram's stylesheet, each written the way a source can write it.
+  // The values cover the two shapes a CSS payload takes: closing the rule (`}`), and adding a
+  // declaration to it. Every case also sets a plain value, refused too: the key is locked, whatever
+  // its value, so the result does not depend on Mermaid's own check of the value.
+  const beacon = "https://beacon.invalid/style";
+  const CLOSES_THE_RULE = `x;}svg{background:url(${beacon})}`;
+  const ADDS_A_DECLARATION = `x;background-image:url(${beacon})`;
+  const PLAIN = "red";
+  const LOCKED_STYLE_KEYS: Record<string, (value: string) => Record<string, unknown>> = {
+    "P3 themeVariables.primaryColor": (v) => ({ themeVariables: { primaryColor: v } }),
+    "P3 themeVariables.fontFamily": (v) => ({ themeVariables: { fontFamily: v } }),
+    "P3 themeVariables inside a diagram section": (v) => ({
+      flowchart: { themeVariables: { primaryColor: v } },
+    }),
+    "P4 fontFamily": (v) => ({ fontFamily: v }),
+    "P4 altFontFamily": (v) => ({ altFontFamily: v }),
+  };
+  const WRITTEN_AS: Record<string, (config: Record<string, unknown>) => string> = {
+    directive: (config) => `%%{init: ${JSON.stringify(config)}}%%\nflowchart TD\n  A --> B`,
+    // JSON is YAML: one line of it is a valid front matter value.
+    "front matter": (config) =>
+      `---\nconfig: ${JSON.stringify(config)}\n---\nflowchart TD\n  A --> B`,
+  };
 
-  it("P4 fontFamily carrying CSS does not reach the config, fontSize beside it applies", async () => {
-    // Blocked by Mermaid, not DIAGRAM_LOCKED_KEYS: sanitizeDirective runs sanitizeCss on
-    // fontFamily, which turns unbalanced braces into an error comment (sanitizeDirective.ts).
-    const hostile = "x;}svg{background:url(https://beacon.invalid/ff)}";
-    const source = [
-      `%%{init: {"fontFamily": "${hostile}", "fontSize": 26}}%%`,
-      "flowchart TD",
-      "  A --> B",
-    ].join("\n");
-    const { current, parsed } = await parseUnderDiagramConfig(source);
-    // positive control: the directive was read and a non-locked key was applied
-    expect(current.fontSize).toBe(26);
-    expect(current.fontFamily).not.toBe(hostile);
-    expect(current.themeVariables?.fontFamily).not.toBe(hostile);
-    expect(JSON.stringify(current)).not.toContain("beacon.invalid/ff");
-    expect(JSON.stringify(parsed)).not.toContain("beacon.invalid/ff");
-  });
+  for (const [form, write] of Object.entries(WRITTEN_AS)) {
+    for (const [name, set] of Object.entries(LOCKED_STYLE_KEYS)) {
+      it.each([CLOSES_THE_RULE, ADDS_A_DECLARATION, PLAIN])(
+        `${name} in a ${form} never applies, fontSize beside it does: %s`,
+        async (value) => {
+          const own = mermaidConfig("light");
+          const { current, parsed } = await parseUnderDiagramConfig(
+            write({ ...set(value), fontSize: 26 }),
+          );
+          // positive control: the source's config was read and a non-locked key was applied
+          expect(current.fontSize).toBe(26);
+          // the Diagram's own colours and font are the ones in force
+          expect(current.themeVariables).toMatchObject(own.themeVariables);
+          expect(current.fontFamily).toBe(own.fontFamily);
+          expect(current.altFontFamily).toBeUndefined();
+          expect(current.flowchart).not.toHaveProperty("themeVariables");
+          expect(JSON.stringify([current, parsed])).not.toContain(beacon);
+        },
+      );
+    }
+  }
 });

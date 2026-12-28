@@ -565,7 +565,7 @@ describe("Diagram logic", () => {
     }
   });
 
-  it("mermaidConfig: secure keeps Mermaid's own keys and locks dompurifyConfig and themeCSS too", () => {
+  it("mermaidConfig: secure keeps Mermaid's own keys and adds the sanitiser and every style key", () => {
     const secure = mermaidConfig("light", () => "", ["secure", "securityLevel", "maxEdges"]).secure;
     expect(secure).toEqual(
       expect.arrayContaining([
@@ -574,6 +574,9 @@ describe("Diagram logic", () => {
         "maxEdges",
         "dompurifyConfig",
         "themeCSS",
+        "themeVariables",
+        "fontFamily",
+        "altFontFamily",
       ]),
     );
     expect(new Set(secure).size).toBe(secure.length);
