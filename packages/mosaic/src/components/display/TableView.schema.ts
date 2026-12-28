@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { Observable } from "rxjs";
 import * as z from "zod";
+import type { StreamSource } from "../../hooks/stream-source";
 import { type ColumnFormat, ColumnFormatSchema } from "../shared/format";
 import type { SelectionMode, SortState } from "./TableView.logic";
 
@@ -125,14 +125,14 @@ export type TableViewProps<TRow extends Record<string, unknown> = Record<string,
 } & TableViewOptions<TRow>;
 
 /**
- * Props for StreamingTableView — accepts an RxJS Observable for incremental row appending.
- * Consumers using this variant MUST install rxjs ^7.8.0 in their project.
+ * Props for StreamingTableView — `rows$` emits chunks of rows, appended as they come. An rxjs
+ * Observable fits, and so does any object with the same `subscribe`: rxjs is not required.
  */
 export type StreamingTableViewProps<
   TRow extends Record<string, unknown> = Record<string, unknown>,
 > = {
   columns: ColumnDef<TRow>[];
-  rows$: Observable<Partial<TRow>[]>;
+  rows$: StreamSource<Partial<TRow>[]>;
   virtualizeThreshold?: number;
   ariaLabel: string;
   locale?: "en" | "fr";

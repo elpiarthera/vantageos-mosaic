@@ -113,8 +113,8 @@ export function TableView<TRow extends AnyRow = AnyRow>(props: TableViewProps<TR
  * StreamingTableView — Streaming rows variant (advanced, opt-in).
  *
  * Pattern 4 Streaming Hydration reference implementation.
- * Consumes an RxJS Observable<Row[]> for incremental row appending.
- * Consumers MUST install rxjs ^7.8.0 in their project.
+ * Appends each chunk of rows emitted by `rows$`: an rxjs Observable, or any object with the
+ * same `subscribe`. rxjs is not required.
  * Same extension props as TableView.
  */
 export function StreamingTableView<TRow extends AnyRow = AnyRow>(
