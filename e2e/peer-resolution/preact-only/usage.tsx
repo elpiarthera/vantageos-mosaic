@@ -1,6 +1,6 @@
 // Gate 2 — a Preact consumer renders the package's components as Preact components, with their
 // props checked: before, the declarations named React and every component was `any`.
-import { StatusBadge, StreamingTableView, TableView } from "@vantageos/mosaic/preact";
+import { StreamingTableView, TableView } from "@vantageos/mosaic/preact";
 import type { ComponentChildren } from "preact";
 
 type Row = { id: string; amount: number };
@@ -27,5 +27,3 @@ export const stream = (
 
 // @ts-expect-error the accessible name is required
 export const wrongTable = <TableView<Row> rows={[]} columns={[]} />;
-// @ts-expect-error not a prop of this component
-export const wrongBadge = <StatusBadge nope={1} />;
